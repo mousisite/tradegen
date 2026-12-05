@@ -570,7 +570,7 @@ try:
     told_at(at(2026, 11, 13, 19, 30))
     told = told_at(at(2026, 11, 13, 22, 5))
     check("the first round after Friday's close settles tells the change",
-          told == ["AAPL's call changed from WAIT to BUY, at 200."], told)
+          told == ["AAPL's call changed from WAIT to BUY, at 200.00."], told)
     sessions._SEEN.clear()
     alerts._STOPS_LOOKED.clear()
     web._CALLS.clear()

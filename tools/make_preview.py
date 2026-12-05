@@ -6,16 +6,21 @@ name, so it has to be redrawn whenever the name changes -- which is why this
 exists as a script rather than as an image somebody made once by hand and
 cannot reproduce.
 
-Run it from the project root:
+The card is a small HTML page in the site's own type and colours, rendered at
+1200 x 630 by a headless Chrome or Edge. Geist is a web font, and the browser
+fetches it as any page of the site does; drawing it with Pillow would need
+the font files on this machine. Run it from the project root:
 
     python tools/make_preview.py
 """
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_logo  # noqa: E402  the same drawing as every other logo file
@@ -23,61 +28,89 @@ import make_logo  # noqa: E402  the same drawing as every other logo file
 NAME = "Orenth"
 DOMAIN = "orenth.app"
 TAGLINE = "It back-tests its own advice and tells you when it has no edge."
-POINTS = [
-    "Yearly company financials link to the filing they came from",
-    "Position sizes price what a gap past your stop costs",
-    "Closed theses separate being right from being lucky",
-]
 
-# The app's own palette, so the card and the site look like one thing.
-PAPER = (244, 243, 238)
-INK = (25, 24, 23)
-SOFT = (110, 106, 100)
-ACCENT = (201, 100, 66)
+# The three answers, each in the colour the site gives it (static/style.css):
+# the only colour on the card, as on the site.
+CALLS = (("Buy", "#1cc294", "#061d16"),
+         ("Wait", "#ffb259", "#261b0d"),
+         ("Avoid", "#a8a8a8", "#161616"))
 
 WIDTH, HEIGHT = 1200, 630
-MARGIN = 84
+
+BROWSERS = (
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+)
 
 
-def _font(bold: bool, size: int) -> ImageFont.FreeTypeFont:
-    """Georgia, with a fallback so this still runs off Windows."""
-    for path in (r"C:\Windows\Fonts\georgia%s.ttf" % ("b" if bold else ""),
-                 "/usr/share/fonts/truetype/dejavu/DejaVuSerif%s.ttf"
-                 % ("-Bold" if bold else "")):
+def html() -> str:
+    mark = make_logo.svg(ring="#f2f2f2", candle="#f2f2f2", accent="#1cc294")
+    chips = "".join(
+        '<span class="chip" style="color:%s;border-color:%s;background:%s">%s</span>'
+        % (ink, ink, wash, word) for word, ink, wash in CALLS)
+    return """<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@500&display=block">
+<style>
+  html, body { margin: 0; width: %(w)dpx; height: %(h)dpx; background: #000; }
+  body { box-sizing: border-box; padding: 84px; color: #f2f2f2;
+         font-family: 'Geist', sans-serif; display: flex; flex-direction: column;
+         -webkit-font-smoothing: antialiased; }
+  .name { display: flex; align-items: center; gap: 30px; }
+  .name svg { width: 104px; height: 104px; flex: none; }
+  .name b { font-size: 88px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+  p { margin: 36px 0 0; max-width: 900px; color: #a8a8a8; font-size: 38px;
+      line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+  .calls { display: flex; gap: 14px; margin-top: 44px; }
+  .chip { font: 500 24px/1 'Geist Mono', monospace; letter-spacing: .06em;
+          text-transform: uppercase; padding: 13px 22px; border: 1.5px solid;
+          border-radius: 999px; }
+  .foot { margin-top: auto; padding-top: 24px; border-top: 1px solid #2e2e2e;
+          font: 500 26px/1 'Geist Mono', monospace; color: #8c8c8c; letter-spacing: .02em; }
+</style></head>
+<body>
+  <div class="name">%(mark)s<b>%(name)s</b></div>
+  <p>%(tagline)s</p>
+  <div class="calls">%(chips)s</div>
+  <div class="foot">%(domain)s</div>
+</body></html>
+""" % {"w": WIDTH, "h": HEIGHT, "mark": mark, "name": NAME, "tagline": TAGLINE,
+       "chips": chips, "domain": DOMAIN}
+
+
+def browser() -> str:
+    for path in BROWSERS:
         if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+            return path
+    raise SystemExit("No Chrome or Edge found to draw the card with.")
 
 
-def draw() -> Image.Image:
-    card = Image.new("RGB", (WIDTH, HEIGHT), PAPER)
-    pen = ImageDraw.Draw(card)
-
-    # A rule down the left edge, the same accent as the site's links.
-    pen.rectangle([0, 0, 10, HEIGHT], fill=ACCENT)
-
-    # The mark beside the name, so a pasted link carries the same logo as the
-    # tab, the app icon and the profile picture.
-    mark = make_logo.render(104, scale=0.96)
-    card.paste(mark, (MARGIN, 94), mark)
-    pen.text((MARGIN + 104 + 30, 96), NAME, font=_font(True, 82), fill=INK)
-    pen.text((MARGIN, 212), TAGLINE, font=_font(False, 34), fill=SOFT)
-
-    y = 392
-    for point in POINTS:
-        pen.ellipse([MARGIN, y + 11, MARGIN + 9, y + 20], fill=ACCENT)
-        pen.text((MARGIN + 28, y), point, font=_font(False, 27), fill=INK)
-        y += 44
-
-    pen.text((MARGIN, 556), DOMAIN, font=_font(True, 30), fill=ACCENT)
-    return card
+def draw(out: str) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        page = os.path.join(tmp, "card.html")
+        shot = os.path.join(tmp, "card.png")
+        with open(page, "w", encoding="utf-8") as fh:
+            fh.write(html())
+        subprocess.run([browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        "--force-device-scale-factor=1",
+                        "--window-size=%d,%d" % (WIDTH, HEIGHT),
+                        "--virtual-time-budget=8000",
+                        "--screenshot=%s" % shot, "file:///" + page.replace(os.sep, "/")],
+                       check=True, capture_output=True, timeout=120)
+        with Image.open(shot) as img:
+            card = img.convert("RGB").crop((0, 0, WIDTH, HEIGHT))
+        if card.size != (WIDTH, HEIGHT):
+            raise SystemExit("The card came out %dx%d, not %dx%d."
+                             % (card.size + (WIDTH, HEIGHT)))
+        card.save(out, "PNG", optimize=True)
 
 
 if __name__ == "__main__":
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out = os.path.join(root, "static", "preview.png")
-    draw().save(out, "PNG", optimize=True)
-    size = os.path.getsize(out)
-    print("wrote %s  (%dx%d, %d bytes)" % (out, WIDTH, HEIGHT, size))
-    if size > 5_000_000:
-        sys.exit("preview is too large for some scrapers")
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    target = os.path.join(here, "static", "preview.png")
+    draw(target)
+    print("  static/preview.png %d bytes" % os.path.getsize(target))

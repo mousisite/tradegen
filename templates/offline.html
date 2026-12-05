@@ -8,11 +8,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="{{ light }}">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ dark }}">
+<meta name="theme-color" content="{{ dark }}">
 <title>No connection · Orenth</title>
+{# The lettering every other page asks for, as base.html asks for it. With no
+   connection it comes from the browser's own copy when it has one, and the
+   style sheet's fallback fonts when it does not. #}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
 <link rel="icon" href="{{ url_for('static', filename='favicon.ico', v=asset_version) }}" sizes="any">
 </head>
@@ -21,7 +26,7 @@
 <main id="main" class="signin">
   <div class="mark">{% with size=56 %}{% include "_mark.html" %}{% endwith %}</div>
   <h1>No connection</h1>
-  <p class="lede">This device cannot reach Orenth just now, so that page could
+  <p class="lede mid">This device cannot reach Orenth just now, so that page could
     not be loaded. Nothing you saved is lost: it is all kept on Orenth's
     server, and will be here when the connection is back.</p>
   <button class="btn" type="button" id="retry">Try again</button>

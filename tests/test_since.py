@@ -555,7 +555,7 @@ try:
     # 30 minutes old when written; a busy machine may take a minute to get here.
     check("with the move and when it was checked",
           'Up <span class="fig gain">2.81%</span> since the previous close.' in flat(card)
-          and re.search(r"Checked 3[01]m ago\.", card))
+          and re.search(r"Checked 3[01] min ago\.", card))
     check("a popular stock opens its public page, any other an analysis",
           'href="/stock/nvda"' in card and 'href="/analyse?symbol=ZZUP&amp;interval=1d"' in card)
     check("an alert and a crossed stop are named, not repeated in full",
@@ -567,7 +567,7 @@ try:
     mine = body[body.index("Your watchlist"):body.index("BUY calls in today")]
     check("the watchlist card shows the same daily check, not 'not analysed yet'",
           re.search(r'<b class="fig">ZZUP</b></a> <span class="chip hold">WAIT</span> <span '
-                    r'class="faint">daily check 3[01]m ago at 51.5</span>', flat(mine))
+                    r'class="faint">daily check 3[01] min ago at 51.50</span>', flat(mine))
           and "its daily check, made with the standard settings" in flat(mine), flat(mine)[:900])
 
     sign_in(free)

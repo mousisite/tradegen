@@ -7,19 +7,21 @@
 {% block head_extra %}{% if not page.measured %}<meta name="robots" content="noindex">{% endif %}
 <style>
   .learn-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
-  .learn-topics li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px var(--s1);
-                     padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+  {# The whole row is the link, and the chip stays on its first line however
+     long the name. #}
+  .learn-topics li { display: flex; align-items: center; gap: 6px var(--s1);
+                     border-bottom: 1px solid var(--hairline); }
   .learn-topics li:last-child { border-bottom: 0; }
-  .learn-topics a { font-weight: 600; }
-  .learn-topics .chip { margin-left: auto; }
-  .learn-claim { font-size: var(--t-sm); color: var(--ink); }
-  .learn-source { max-width: 76ch; font-size: var(--t-xs); color: var(--ink-3); line-height: 1.6; }
+  .learn-topics a { flex: 1; min-width: 0; min-height: 44px; padding: 10px 0;
+                    display: flex; align-items: center; font-weight: 600; }
+  {# A line of its own, so each claim's topic link starts in the same place. #}
+  .learn-claim { display: block; margin-bottom: 4px; font-size: var(--t-sm); color: var(--ink); }
+  .learn-source { margin: 0; max-width: 76ch; font-size: var(--t-xs); color: var(--ink-3); line-height: 1.6; }
 </style>
 {% endblock %}
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">Learn</span>
   <h1>Price action, tested</h1>
   <p>A popular free day-trading course teaches through a handful of ideas: old
     highs and lows being taken, breaks of structure, gaps, sessions, and a lean
@@ -29,7 +31,6 @@
 </div>
 
 <div class="plainbox">
-  <span class="eyebrow">The short answer</span>
   {% if not page.measured %}
     <p class="lead">Being tested. This fills in after the next nightly run.</p>
     <p class="prose">Every setup below is tested each night on about 60 days of
@@ -81,7 +82,9 @@
     course uses, on {{ page.main_interval_words }} prices, a target twice the
     risk, all instruments added together. Random entries are trades at the same
     times of day, sides and sizes. Each topic has the other target, the
-    15-minute prices and every instrument.</p>
+    15-minute prices and every instrument. R is what a trade risked, from its
+    entry to its stop: +2R made twice that, -1R lost it. The ± after a figure
+    is its margin of error.</p>
   <div class="card pad0">
     <div class="tablewrap">
       <table class="stack">
@@ -108,8 +111,8 @@
   <div class="sechead"><h2>The claims, checked</h2></div>
   <p class="prose" style="margin-bottom:var(--s2)">What the course says happens,
     in Orenth's words: what was measured, what it is compared with, and how the
-    two came out. Each topic says exactly how. R is the amount risked on a
-    trade.{% if page.measured_claims and page.claims|rejectattr('measured')|rejectattr('no_cases')|list %}
+    two came out. Each topic says exactly how.{% if not page.measured_setups %} R
+    is what a trade risked, from its entry to its stop.{% endif %}{% if page.measured_claims and page.claims|rejectattr('measured')|rejectattr('no_cases')|list %}
     Those that say Being tested fill in after the next nightly run.{% endif %}</p>
   <div class="card pad0">
     <div class="tablewrap">
@@ -120,8 +123,8 @@
         {% for c in page.claims %}
           <tr>
             <td class="lead"><span class="learn-claim">{{ c.statement }}</span>
-              {% if c.title %}<a class="soft" style="font-size:var(--t-xs);white-space:nowrap"
-                 href="{{ url_for('learn_topic', slug=c.learn) }}">{{ c.title }} &rarr;</a>{% endif %}</td>
+              {% if c.title %}<a style="font-size:var(--t-xs);white-space:nowrap"
+                 href="{{ url_for('learn_topic', slug=c.learn) }}">{{ c.title }}<span class="arr" aria-hidden="true"></span></a>{% endif %}</td>
             {% if c.measured %}
               <td class="r" data-label="Measured">{{ claim_measured(c) }}</td>
               <td class="r" data-label="Compared with">{{ claim_against(c) }}</td>
@@ -143,12 +146,12 @@
     <ul class="learn-topics">
       {% for t in page.topics %}
         <li><a href="{{ url_for('learn_topic', slug=t.slug) }}">{{ t.title }}</a>
-          {% if t.own %}<span class="chip {{ 'mute' if t.measured else 'hold' }}">{{ 'measured' if t.measured else 'being tested' }}</span>{% endif %}</li>
+          {% if t.own %}<span class="chip mute">{{ 'measured' if t.measured else 'being tested' }}</span>{% endif %}</li>
       {% endfor %}
     </ul>
   </div>
   <p class="prose" style="margin-top:var(--s2)"><a href="{{ url_for('learn_practice') }}">Practice:
-    call the next move on a past chart &rarr;</a></p>
+    call the next move on a past chart<span class="arr" aria-hidden="true"></span></a></p>
 </section>
 
 <div class="card" id="how-we-tested" style="margin-top:var(--s4)">

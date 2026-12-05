@@ -19,6 +19,12 @@
 {{ e.source }}{% if e.as_of %} · <span style="white-space:nowrap">{{ e.as_of }}</span>{% endif %}
 {%- endmacro %}
 
+{# A share's price or value, to the cent, but for one worth less than a
+   dollar: some are worth less than a cent, and read 0.00. The price filter
+   alone wrote 335.1 beside 309.02, and a fair value of 61.732 under a range
+   of 61.73. #}
+{% macro worth(x) %}{{ x|money if x is number and x >= 1 else x|price }}{% endmacro %}
+
 {% macro lean(v) %}
   <div class="lean"><span class="zero"></span>
     {% if v >= 0 %}<i class="up" style="width:{{ (v * 50)|round(1) }}%"></i>
@@ -37,7 +43,8 @@
       <span class="name">{{ a.bars.name }}</span>
     </div>
     <div class="price">
-      <span class="now">{{ r.price|price }}</span>
+      {# A coin or a currency keeps the decimals its price needs. #}
+      <span class="now">{{ worth(r.price) if a.bars.asset_class == 'equity' else r.price|price }}</span>
       <span class="chg soft">{{ a.bars.currency }}</span>
     </div>
   </div>
@@ -71,16 +78,18 @@
     <form method="post" action="{{ url_for('save_thesis') }}" data-working
           data-working-title="Saving this thesis"
           data-working-note="Keeping the case as it stands today, so it can be judged later."
-          style="display:flex;gap:var(--s1);flex-wrap:wrap">
+          style="display:flex;gap:var(--s1);flex-wrap:wrap;flex:1 1 300px;max-width:420px">
       <input type="hidden" name="symbol" value="{{ r.symbol }}">
       {% if exact %}<input type="hidden" name="exact" value="1">{% endif %}
       <input type="hidden" name="interval" value="{{ a.bars.interval }}">
       {% if with_news is defined and not with_news %}<input type="hidden" name="news" value="0">{% endif %}
       {% if with_options is defined and not with_options %}<input type="hidden" name="options" value="0">{% endif %}
-      <button class="btn sm" type="submit">Save this thesis</button>
+      {# The note before the button that sends it, on one line with it: after
+         it, on a phone the note dropped alone under the button. #}
       <label class="sr" for="t-note">Note to keep with the thesis, optional</label>
       <input class="field sm" id="t-note" name="note" type="text" maxlength="200"
-             placeholder="note (optional)" autocomplete="off" style="flex:0 1 200px;width:200px">
+             placeholder="note (optional)" autocomplete="off" style="flex:1 1 120px">
+      <button class="btn sm" type="submit">Save this thesis</button>
     </form>
   </div>
 </div>
@@ -90,7 +99,7 @@
    for the owner of a copy on their own machine (and the server log). #}
 {% set owner = current_user and current_user.is_local %}
 {% if r.unavailable %}
-  <div class="card" style="border-color:var(--hold);margin-bottom:var(--s3)">
+  <div class="card" style="margin-bottom:var(--s3)">
     <span class="eyebrow">Not available here</span>
     <ul class="list warn">{% for u in r.unavailable %}<li>{{ u }}</li>{% endfor %}</ul>
     <p class="prose" style="margin-top:var(--s2)">Either the source has none for
@@ -194,15 +203,15 @@
 
   <div class="cols b">
     <div class="card">
-      <span class="eyebrow" style="color:var(--gain)">The case for</span>
+      <span class="eyebrow">The case for</span>
       <p class="prose" style="margin-bottom:var(--s3)">{{ t.bull.summary }}</p>
       {% for p in t.bull.points %}
         <div style="padding:var(--s2) 0;border-top:1px solid var(--hairline)">
           <div style="font-weight:600;font-size:var(--t-sm)">{{ p.headline }}</div>
           <p class="prose" style="margin-top:4px">{{ p.detail }}</p>
           {% for e in p.evidence %}
-            <div class="tiny faint" style="margin-top:6px;font-size:var(--t-xs)">
-              <span class="fig">{{ e.value }}</span> · {{ e.claim }} ·
+            <div class="faint cite" style="margin-top:6px;font-size:var(--t-xs)">
+              {% if e.value %}<span class="fig">{{ e.value }}</span> · {% endif %}{{ e.claim }} ·
               {% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener">{{ cited(e) }}</a>
               {% else %}{{ cited(e) }}{% endif %}
             </div>
@@ -214,15 +223,15 @@
     </div>
 
     <div class="card">
-      <span class="eyebrow" style="color:var(--loss)">The case against</span>
+      <span class="eyebrow">The case against</span>
       <p class="prose" style="margin-bottom:var(--s3)">{{ t.bear.summary }}</p>
       {% for p in t.bear.points %}
         <div style="padding:var(--s2) 0;border-top:1px solid var(--hairline)">
           <div style="font-weight:600;font-size:var(--t-sm)">{{ p.headline }}</div>
           <p class="prose" style="margin-top:4px">{{ p.detail }}</p>
           {% for e in p.evidence %}
-            <div class="faint" style="margin-top:6px;font-size:var(--t-xs)">
-              <span class="fig">{{ e.value }}</span> · {{ e.claim }} ·
+            <div class="faint cite" style="margin-top:6px;font-size:var(--t-xs)">
+              {% if e.value %}<span class="fig">{{ e.value }}</span> · {% endif %}{{ e.claim }} ·
               {% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener">{{ cited(e) }}</a>
               {% else %}{{ cited(e) }}{% endif %}
             </div>
@@ -268,8 +277,8 @@
           <div style="font-weight:600;font-size:var(--t-sm)">{{ p.headline }}</div>
           <p class="prose" style="margin-top:4px">{{ p.detail }}</p>
           {% for e in p.evidence %}
-            <div class="faint" style="margin-top:6px;font-size:var(--t-xs)">
-              <span class="fig">{{ e.value }}</span> · {{ e.claim }} ·
+            <div class="faint cite" style="margin-top:6px;font-size:var(--t-xs)">
+              {% if e.value %}<span class="fig">{{ e.value }}</span> · {% endif %}{{ e.claim }} ·
               {% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener">{{ cited(e) }}</a>
               {% else %}{{ cited(e) }}{% endif %}
             </div>
@@ -310,17 +319,20 @@
     <p class="prose" style="margin-bottom:var(--s3);color:var(--ink)">
       {{ r.quality.verdict }}</p>
     <div class="cols b">
+      {# Each label on a line of its own, the same gap above what it heads:
+         inline, "Passed" sat 3 pixels above its list and "Failed" 19 above
+         an empty one and its "None." #}
       <div>
-        <span class="eyebrow" style="color:var(--gain)">Passed</span>
-        <ul class="list ok">{% for p in r.quality.passed %}
+        <span class="eyebrow" style="display:block;margin-bottom:var(--s1)">Passed</span>
+        {% if r.quality.passed %}<ul class="list ok">{% for p in r.quality.passed %}
           <li>{{ p.label }} <span class="faint">— {{ p.why }}</span></li>{% endfor %}</ul>
-        {% if not r.quality.passed %}<p class="prose">None.</p>{% endif %}
+        {% else %}<p class="prose">None.</p>{% endif %}
       </div>
       <div>
-        <span class="eyebrow" style="color:var(--loss)">Failed</span>
-        <ul class="list">{% for p in r.quality.failed %}
+        <span class="eyebrow" style="display:block;margin-bottom:var(--s1)">Failed</span>
+        {% if r.quality.failed %}<ul class="list">{% for p in r.quality.failed %}
           <li>{{ p.label }} <span class="faint">— needs {{ p.why }}</span></li>{% endfor %}</ul>
-        {% if not r.quality.failed %}<p class="prose">None.</p>{% endif %}
+        {% else %}<p class="prose">None.</p>{% endif %}
         {% if r.quality.unknown %}
           <span class="eyebrow" style="margin-top:var(--s3);display:block">Not reported</span>
           <p class="prose">{{ r.quality.unknown|map(attribute='label')|join(', ') }}</p>
@@ -333,15 +345,19 @@
   {% if figures %}
   <div class="card pad0" style="margin-top:var(--s3)">
     <div class="cardhead"><span class="eyebrow">Key figures</span></div>
+    {# The source is written twice: as a column, and on a narrow phone as a
+       small line under the measure instead. As a third column there it
+       wrapped "Yahoo Finance" onto two lines in every row. #}
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Measure</th><th class="r">Value</th><th>Source</th></tr></thead>
+        <thead><tr><th>Measure</th><th class="r">Value</th><th class="srccol">Source</th></tr></thead>
         <tbody>
         {% for m in figures %}
+          {% set src %}{{ m.source }}{% if m.note %} · {{ m.note }}{% endif %}{% endset %}
           <tr>
-            <td>{{ m.label }}</td>
+            <td>{{ m.label }}<div class="faint srcline" style="font-size:var(--t-xs)">{{ src }}</div></td>
             <td class="r fig">{{ m.display() }}</td>
-            <td class="faint">{{ m.source }}{% if m.note %} · {{ m.note }}{% endif %}</td>
+            <td class="faint srccol">{{ src }}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -371,6 +387,11 @@
   {% if plain.available %}
     <ul class="list">{% for x in plain.points %}<li>{{ x }}</li>{% endfor %}</ul>
     <p class="prose faint" style="font-size:var(--t-xs)">{{ plain.note }}</p>
+    {# The way to check them, right where the reader is asked to: the
+       filings were linked only screens further down. #}
+    {% if plain.source %}<div class="plainlinks">
+      <a href="{{ plain.source }}" target="_blank" rel="noopener">{{ plain.source_words }}<span class="arr" aria-hidden="true"></span></a>
+    </div>{% endif %}
   {% else %}
     <p class="prose">{{ plain.why }}</p>
   {% endif %}
@@ -416,8 +437,8 @@
     {% if not in_app %}<span class="hover-only">Point at a bar for the exact number.</span>{% endif %}
   </p>
   {% if r.sec_history and r.sec_history.mixed_currency %}
-    <div class="card" style="margin-top:var(--s3);border-color:var(--hold)">
-      <span class="eyebrow" style="color:var(--hold)">Different currencies</span>
+    <div class="card" style="margin-top:var(--s3)">
+      <span class="eyebrow">Different currencies</span>
       <p class="prose" style="margin-top:var(--s1)">
         This company files in {{ r.sec_history.currencies|join(' and ') }}, and
         each chart above is labelled with its own. Do not compare one against
@@ -447,7 +468,7 @@
       {% set s = q.scores[key] %}
       <div class="card">
         <div style="display:flex;align-items:baseline;gap:var(--s2)">
-          <div style="font-family:var(--serif);font-size:var(--t-base);font-weight:600">
+          <div style="font-size:var(--t-base);font-weight:600">
             {{ s.name }}</div>
           <div class="fig" style="margin-left:auto;font-size:var(--t-md);
                color:{{ 'var(--ink-3)' if not s.usable else 'var(--ink)' }}">
@@ -478,7 +499,7 @@
                       <span class="sr">not reported</span>
                     {% elif t.passed %}<span class="gain" aria-hidden="true">&check;</span>
                       <span class="sr">passed</span>
-                    {% else %}<span class="loss" aria-hidden="true">&times;</span>
+                    {% else %}<span class="loss" aria-hidden="true">&cross;</span>
                       <span class="sr">failed</span>{% endif %}
                   </td>
                   <td>{{ t.name }}</td>
@@ -516,33 +537,48 @@
 
 {% if r.sec_history and r.sec_history.available %}
 {% set h = r.sec_history %}
+{% set lines = [('revenue','Revenue'),('gross_profit','Gross profit'),
+                ('operating_income','Operating income'),
+                ('net_income','Net income'),
+                ('operating_cashflow','Operating cash flow'),
+                ('equity','Shareholder equity'),
+                ('eps_diluted','Diluted EPS')] %}
+{# A column for each year one of these rows has a figure in, and a worked-out
+   row only when it has a figure too. The years filed are those of every
+   figure read, the scores' inputs as well: one a company had stopped filing
+   gave columns of dashes back to 2010, and free cash flow was nothing but
+   dashes. #}
+{% set filled = [] %}
+{% for key, label in lines %}{% for row in h.table.get(key) or [] %}{% set _ = filled.append(row.fy) %}{% endfor %}{% endfor %}
+{% set years = h.years|select('in', filled)|list %}
+{% set worked = [] %}
+{% for y in years %}{% set _ = worked.append((h.derived or {}).get(y) or {}) %}{% endfor %}
+{% set margins = worked|selectattr('net_margin', 'number')|list %}
+{% set free = worked|selectattr('free_cashflow', 'number')|list %}
 <section>
   <div class="sechead">
     <h2>As filed with the SEC</h2>
     <span class="tail"><a href="{{ h.source_url }}" target="_blank" rel="noopener">{{ h.entity }}</a></span>
   </div>
   <div class="card pad0">
+    {# On a phone the figures scroll sideways under the row names, which
+       stay put (class pin); scrolled, a row had lost what it was. #}
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th>Fiscal year</th>
-          {% for y in h.years %}<th class="r">{{ y }}</th>{% endfor %}
+          <th class="pin">Fiscal year</th>
+          {% for y in years %}<th class="r">{{ y }}</th>{% endfor %}
           <th class="r">Growth a year</th>
         </tr></thead>
         <tbody>
-        {% for key, label in [('revenue','Revenue'),('gross_profit','Gross profit'),
-                              ('operating_income','Operating income'),
-                              ('net_income','Net income'),
-                              ('operating_cashflow','Operating cash flow'),
-                              ('equity','Shareholder equity'),
-                              ('eps_diluted','Diluted EPS')] %}
+        {% for key, label in lines %}
           {% if h.table.get(key) %}
             {% set byyear = {} %}
             {% for row in h.table[key] %}{% set _ = byyear.update({row.fy: row}) %}{% endfor %}
             {% set unit = (h.table[key][-1].unit or 'USD').split('/')[0] %}
             <tr>
-              <td>{{ label }}{% if unit != 'USD' %} <span class="faint">in {{ unit }}</span>{% endif %}</td>
-              {% for y in h.years %}
+              <td class="pin">{{ label }}{% if unit != 'USD' %} <span class="faint">in {{ unit }}</span>{% endif %}</td>
+              {% for y in years %}
                 <td class="r fig">
                   {% if byyear.get(y) %}
                     {% set v = byyear[y].value %}
@@ -551,30 +587,37 @@
                   {% else %}—{% endif %}
                 </td>
               {% endfor %}
-              <td class="r fig {{ 'gain' if (h.cagr.get(key) or 0) > 0 else 'loss' if h.cagr.get(key) else '' }}">
-                {{ h.cagr.get(key)|pct(1) if h.cagr.get(key) is not none else '—' }}
+              {# A dash where growth was worked out and could not be (a loss
+                 at either end, too few years); empty where it is not worked
+                 out at all, as for diluted EPS, which a split breaks. #}
+              <td class="r fig {{ h.cagr.get(key)|pct_tone(1) }}">
+                {% if key in h.cagr %}{{ h.cagr[key]|pct(1) if h.cagr[key] is not none else '—' }}{% endif %}
                 {% set span = h.get('cagr_years', {}).get(key) %}
-                {% if span %}<div class="faint" style="font-size:var(--t-xs)">{{ span[0] }}
+                {% if span %}<div class="faint nowrap" style="font-size:var(--t-xs)">{{ span[0] }}
                   to {{ span[1] }}</div>{% endif %}
               </td>
             </tr>
           {% endif %}
         {% endfor %}
-        {% if h.derived %}
-          <tr><td colspan="{{ h.years|length + 2 }}"
+        {% if margins or free %}
+          <tr><td colspan="{{ years|length + 2 }}"
                   style="height:1px;padding:0;background:var(--rule)"></td></tr>
+        {% endif %}
+        {% if margins %}
           <tr>
-            <td>Net margin</td>
-            {% for y in h.years %}
+            <td class="pin">Net margin</td>
+            {% for y in years %}
               <td class="r fig">{{ h.derived.get(y, {}).get('net_margin')|pct(1)
                 if h.derived.get(y, {}).get('net_margin') is not none else '—' }}</td>
             {% endfor %}
             <td></td>
           </tr>
+        {% endif %}
+        {% if free %}
           <tr>
             {% set unit = ((h.table.get('operating_cashflow') or [{}])[-1].unit or 'USD').split('/')[0] %}
-            <td>Free cash flow{% if unit != 'USD' %} <span class="faint">in {{ unit }}</span>{% endif %}</td>
-            {% for y in h.years %}
+            <td class="pin">Free cash flow{% if unit != 'USD' %} <span class="faint">in {{ unit }}</span>{% endif %}</td>
+            {% for y in years %}
               {% set fcf = h.derived.get(y, {}).get('free_cashflow') %}
               <td class="r fig">{{ fcf|big if fcf is not none else '—' }}</td>
             {% endfor %}
@@ -609,9 +652,6 @@
       is below, with the reason for what could not.</p>
   </div>
   {% else %}
-  {# To the cent, but for a share worth less than a dollar: some are worth less
-     than a cent, and read 0.00. #}
-  {% macro worth(x) %}{{ x|money if x >= 1 else x|price }}{% endmacro %}
   <div class="card">
     <div class="figs" style="margin-bottom:var(--s3)">
       {% if v.agreement == 'single' %}
@@ -624,9 +664,9 @@
         <div class="v fig">{{ worth(v.midpoint) }}</div></div>
       {% endif %}
       <div class="f"><div class="k">Price today</div>
-        <div class="v fig">{{ r.price|price }}</div></div>
+        <div class="v fig">{{ worth(r.price) }}</div></div>
       <div class="f"><div class="k">Gap</div>
-        <div class="v fig {{ 'gain' if (v.upside or 0) > 0 else 'loss' }}">
+        <div class="v fig {{ v.upside|pct_tone }}">
           {{ v.upside|pct }}</div></div>
     </div>
     {% for line in v.commentary %}
@@ -641,9 +681,9 @@
       {% if m.usable %}
         {% if m.fair_value and not m.only_a_check %}
           <p class="prose" style="color:var(--ink);font-size:var(--t-base)">
-            Fair value <span class="fig">{{ m.fair_value|price }}</span>
+            Fair value {{ worth(m.fair_value) }}
             {% if m.upside is not none %}
-              <span class="{{ 'gain' if m.upside > 0 else 'loss' }}">
+              <span class="{{ m.upside|pct_tone }}">
                 ({{ m.upside|pct }} against today)</span>
             {% endif %}
           </p>
@@ -651,19 +691,21 @@
         {% if m.assumptions %}
           <div class="tablewrap" style="margin-top:var(--s2)">
             <table>
-              <thead><tr><th>Assumption</th><th class="r">Value</th><th>Where from</th></tr></thead>
+              {# Where from: under each assumption on a narrow phone, as the
+                 key figures' sources are. #}
+              <thead><tr><th>Assumption</th><th class="r">Value</th><th class="srccol">Where from</th></tr></thead>
               <tbody>
               {% for a_ in m.assumptions %}
                 <tr>
-                  <td>{{ a_.label }}</td>
+                  <td>{{ a_.label }}<div class="faint srcline" style="font-size:var(--t-xs)">{{ a_.source }}</div></td>
                   <td class="r fig">
                     {% if a_.key in ['growth','terminal_growth','discount','implied_growth',
                                      'implied_average'] %}
                       {{ a_.value|pct(1) }}
-                    {% elif a_.key == 'price' %}{{ a_.value|price }}
+                    {% elif a_.key == 'price' %}{{ worth(a_.value) }}
                     {% else %}{{ a_.value|big(2) }}{% endif %}
                   </td>
-                  <td class="faint">{{ a_.source }}</td>
+                  <td class="faint srccol">{{ a_.source }}</td>
                 </tr>
               {% endfor %}
               </tbody>
@@ -694,7 +736,7 @@
             <div class="tablewrap" style="margin-top:var(--s1)">
               <table>
                 <thead><tr>
-                  <th>Growth \ discount</th>
+                  <th>Growth</th>
                   {% for adj in ['-2%','-1%','as set','+1%','+2%'] %}
                     <th class="r">{{ adj }}</th>{% endfor %}
                 </tr></thead>
@@ -704,7 +746,7 @@
                     <td class="fig soft">{{ row.growth|pct(1) }}</td>
                     {% for val in row['values'] %}
                       <td class="r fig {{ 'gain' if val and val > r.price else 'loss' if val else '' }}">
-                        {{ val|price if val else '—' }}</td>
+                        {{ worth(val) if val else '—' }}</td>
                     {% endfor %}
                   </tr>
                 {% endfor %}
@@ -712,8 +754,10 @@
               </table>
             </div>
             <p class="prose" style="margin-top:var(--s2)">
-              Each cell is the same model with one assumption changed. The spread
-              across this grid is the honest output; the single number above is not.
+              Down the side: growth in year 1. Across the top: the discount rate,
+              moved 1 or 2 points down or up from the one set. Each cell is the
+              same model with those two changed. The spread across this grid is
+              the honest output; the single number above is not.
             </p>
           </div>
         {% endif %}
@@ -786,7 +830,7 @@
       {% if o.expected_move %}
         <div class="f"><div class="k">Expected move</div>
           <div class="v fig">{{ o.expected_move.percent|pct(1) }}</div>
-          <div class="n">{{ o.expected_move.lower|price }}–{{ o.expected_move.upper|price }}</div></div>
+          <div class="n">{{ worth(o.expected_move.lower) }}–{{ worth(o.expected_move.upper) }}</div></div>
       {% endif %}
       <div class="f"><div class="k">Put/call</div>
         <div class="v fig">{{ "%.2f"|format(o.put_call_oi) if o.put_call_oi else '—' }}</div>
@@ -816,7 +860,9 @@
           <div style="font-weight:600;font-size:var(--t-sm)">{{ idea.name }}</div>
           <p class="prose" style="margin-top:4px">{{ idea.why }}</p>
           {% if idea.cost %}
-            <p class="prose"><span class="fig">{{ "%.2f"|format(idea.cost|abs) }}</span>
+            {# Figures in a line of words keep the words' letters, all three
+               alike: the first alone was set in the figure font. #}
+            <p class="prose">{{ "%.2f"|format(idea.cost|abs) }}
               {{ "received" if idea.cost < 0 else "to open" }}
               {% if idea.delta %}· delta {{ "%.2f"|format(idea.delta) }}{% endif %}
               {% if idea.theta %}· {{ "%.2f"|format(idea.theta|abs) }} a day in decay{% endif %}
@@ -882,16 +928,21 @@
             {# Today's price in the shares the thesis was saved in, so it
                sits beside "Price then"; after a split it says so. #}
             <td class="r fig" data-label="Now">{{ rev.now|price if rev.now else '—' }}
-              {% if row['outcome'] %}<div class="faint" style="font-size:var(--t-xs)">when
+              {% if row['outcome'] %}<div class="faint sans" style="font-size:var(--t-xs)">when
                 it was closed</div>{% endif %}
-              {% if rev.split_words %}<div class="faint" style="font-size:var(--t-xs)">quoted
+              {% if rev.split_words %}<div class="faint sans" style="font-size:var(--t-xs)">quoted
                 {{ rev.quoted|price }} today, after a {{ rev.split_words }} split</div>{% endif %}</td>
-            <td class="r fig {{ 'gain' if (rev.move or 0) > 0 else 'loss' if (rev.move or 0) < 0 else '' }}" data-label="Move">
+            <td class="r fig {{ rev.move|pct_tone(1) if rev.usable }}" data-label="Move">
               {{ rev.move|pct(1) if rev.usable else '—' }}</td>
-            <td class="{{ 'soft' if rev.no_view else 'fig' }}" data-label="Called">{{ 'No view' if rev.no_view else row['balance']|signed }}</td>
+            {# The call in words, as the Monitor page says it; a bare +0.32 read
+               as a price move. Grey: a direction is not money. #}
+            {% set bal = row['balance'] or 0 %}
+            <td {% if rev.no_view %}class="soft" {% endif %}data-label="Called">{% if rev.no_view %}No view{% else %}<span class="chip mute">{{
+                 'Bullish' if bal > 0.15 else 'Bearish' if bal < -0.15 else 'Balanced' }}</span>
+              <div class="faint fig" style="font-size:var(--t-xs)">{{ bal|signed }}</div>{% endif %}</td>
             <td data-label="Outcome">{% if row['outcome'] %}<span class="chip {{
                  'long' if row['outcome'] == 'right' else 'short' if row['outcome'] == 'wrong'
-                 else 'hold' if row['outcome'] == 'luck' else 'mute' }}">{{
+                 else 'mute' }}">{{
                  'right for the wrong reason' if row['outcome'] == 'luck' else row['outcome'] }}</span>
                  <div class="faint" style="font-size:var(--t-xs)">closed {{ row['closed_ts']|ago }}</div>
               {% elif rev.usable %}<span class="chip {{ 'long' if rev.outcome == 'right so far'
@@ -946,6 +997,16 @@
     bar.appendChild(a);
   });
   bar.hidden = false;
+  // A section link lands its heading just under the bar. The bar is one row
+  // on a phone and two or three on a tablet, so its height is measured, and
+  // again on each tap: the font loading late or the screen turning changes it.
+  // Under 24 pixels of room, so the tapped section is the one marked below.
+  function fit() {
+    document.documentElement.style.setProperty('--jump-clear',
+      (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 16 + 'px');
+  }
+  fit();
+  bar.addEventListener('click', fit);
   // Mark the section being read, so the bar also says where you are.
   var links = bar.children;
   var marked = -1;
@@ -963,11 +1024,16 @@
     // scrollIntoView moved the page too: on a phone, where the bar starts
     // below the first screen, the page scrolled itself down on opening and
     // pulled back down whenever someone scrolled up past the bar.
-    var link = links[current];
-    var left = link.offsetLeft - 8;
-    var right = link.offsetLeft + link.offsetWidth + 8;
-    if (left < bar.scrollLeft) { bar.scrollLeft = left; }
-    else if (right > bar.scrollLeft + bar.clientWidth) { bar.scrollLeft = right - bar.clientWidth; }
+    // It stops on the start of a whole link, never part way through a word,
+    // and keeps the marked link clear of the 48 pixel fade at the right end.
+    var link = links[current], room = bar.clientWidth - 48;
+    var end = link.offsetLeft + link.offsetWidth;
+    if (link.offsetLeft < bar.scrollLeft) { bar.scrollLeft = link.offsetLeft; }
+    else if (end > bar.scrollLeft + room) {
+      var j = 0;
+      while (j < current && end - links[j].offsetLeft > room) { j++; }
+      bar.scrollLeft = links[j].offsetLeft;
+    }
   }
   var waiting = false;
   window.addEventListener('scroll', function () {

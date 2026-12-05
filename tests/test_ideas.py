@@ -544,14 +544,14 @@ check("nor is the source asked again straight away",
       _reads_now == _reads_then and _again.get("refresh_note"),
       (_reads_now, _reads_then))
 check("the page shows the last complete scan, ranked, and why",
-      "Not refreshed." in _page_rf and "Ready now" in _page_rf, _page_rf[:0])
+      "Not refreshed." in _page_rf and "Shortlist" in _page_rf, _page_rf[:0])
 check("a first scan the source refused is shown as the part it is",
       not _first["complete"] and not _first["running"]
       and _first["passed"] and all(r["rank"] is None for r in _first["passed"]),
       (_first["complete"], [r["rank"] for r in _first["passed"]]))
 check("and its page never calls that the app working",
       "not failing" not in _page_first and "could be read" in _page_first
-      and "Ready now" not in _page_first, _page_first[:0])
+      and "Shortlist" not in _page_first, _page_first[:0])
 
 print()
 print("=" * 72)
@@ -856,7 +856,7 @@ try:
     _web._cfg = lambda: {"slot": 2}
     _page_q = c.get("/ideas?market=crypto&horizon=medium&risk=balanced"
                     ).data.decode("utf-8", "replace")
-    check("a question waiting its turn says so", "Waiting its turn" in _page_q)
+    check("a question waiting its turn says so", "Waiting for another scan to finish" in _page_q)
     ideas.PAGE_WAIT = 5.0
     _web._cfg = lambda: {"slot": 1}
     _t0 = _time.time()

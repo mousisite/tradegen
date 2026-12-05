@@ -1700,16 +1700,21 @@ def get_share(conn: sqlite3.Connection, sid: str) -> Optional[Dict]:
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-PAPER = (244, 243, 238)
-INK = (25, 24, 23)
-SOFT = (110, 106, 100)
-FAINT = (150, 145, 138)
-ACCENT = (201, 100, 66)
+# The site's own colours (static/style.css): black ground, white and grey
+# words, a hairline, and colour only for the call.
+PAPER = (0, 0, 0)
+INK = (242, 242, 242)
+SOFT = (168, 168, 168)
+FAINT = (140, 140, 140)
+RULE = (46, 46, 46)
 # The site's own chip colours: text and border, then the wash behind.
-CHIPS = {"BUY": ((104, 119, 59), (237, 239, 226)),
-         "SHORT": ((165, 62, 42), (247, 231, 226)),
-         "WAIT": ((152, 101, 43), (246, 236, 221))}
-MUTE = (SOFT, (232, 230, 224))
+CHIPS = {"BUY": ((28, 194, 148), (6, 29, 22)),
+         "SHORT": ((255, 97, 97), (38, 15, 15)),
+         "WAIT": ((255, 178, 89), (38, 27, 13))}
+MUTE = (SOFT, (22, 22, 22))
+# The site sets its words in Geist. The card is drawn here, with the fonts
+# kept in bot/fonts, so it uses Inter, the nearest of them in shape.
+BOLD, PLAIN = "inter-600.ttf", "inter-400.ttf"
 
 WIDTH, HEIGHT, MARGIN = 1200, 630, 84
 
@@ -1778,16 +1783,15 @@ def render_card(snap: Dict) -> bytes:
 
     card = Image.new("RGB", (WIDTH, HEIGHT), PAPER)
     pen = ImageDraw.Draw(card)
-    pen.rectangle([0, 0, 10, HEIGHT], fill=ACCENT)
 
-    mark = Image.open(os.path.join(ROOT, "static", "brand", "mark-1024.png"))
+    # The light mark, white with its green candle, for the black ground.
+    mark = Image.open(os.path.join(ROOT, "static", "brand", "mark-1024-light.png"))
     mark = mark.convert("RGBA").resize((52, 52), Image.LANCZOS)
     card.paste(mark, (MARGIN, 52), mark)
-    pen.text((MARGIN + 68, 50), "Orenth", font=_font("source-serif-4-600.ttf", 42),
-             fill=INK)
+    pen.text((MARGIN + 68, 50), "Orenth", font=_font(BOLD, 42), fill=INK)
     date = time.strftime("%d %b %Y", time.gmtime(snap.get("at") or time.time()))
     date = date.lstrip("0")
-    small = _font("inter-400.ttf", 26)
+    small = _font(PLAIN, 26)
     pen.text((WIDTH - MARGIN - small.getlength(date), 64), date, font=small,
              fill=FAINT)
 
@@ -1795,16 +1799,16 @@ def render_card(snap: Dict) -> bytes:
     # or for an option, is drawn smaller, on the same middle line, so that the
     # call always fits on the card.
     size = 104
-    big = _font("source-serif-4-600.ttf", size)
+    big = _font(BOLD, size)
     middle = sum(big.getbbox("X")[1::2]) / 2.0
     sym = short(snap["symbol"])
     word = snap.get("action") or "?"
     ink, wash = CHIPS.get(word, MUTE)
-    chip_font = _font("inter-600.ttf", 38)
+    chip_font = _font(BOLD, 38)
     w = chip_font.getlength(word) + 56
     while size > 30 and big.getlength(sym) + 36 + w > WIDTH - 2 * MARGIN:
         size -= 2
-        big = _font("source-serif-4-600.ttf", size)
+        big = _font(BOLD, size)
     pen.text((MARGIN, 140 + middle - sum(big.getbbox("X")[1::2]) / 2.0), sym,
              font=big, fill=INK)
     x = MARGIN + big.getlength(sym) + 36
@@ -1812,7 +1816,7 @@ def render_card(snap: Dict) -> bytes:
                           outline=ink, width=3)
     pen.text((x + 28, 187), word, font=chip_font, fill=ink)
 
-    sub_font = _font("inter-400.ttf", 32)
+    sub_font = _font(PLAIN, 32)
     sub = snap.get("name") or ""
     if snap.get("price"):
         money = ("$" + format_price(snap["price"])
@@ -1823,16 +1827,16 @@ def render_card(snap: Dict) -> bytes:
         sub = "%s · %s" % (_wrap(sub, sub_font, room, 1)[0], money) if sub.strip() else money
     pen.text((MARGIN, 276), sub, font=sub_font, fill=SOFT)
 
-    headline = _font("source-serif-4-600.ttf", 44)
+    headline = _font(BOLD, 44)
     y = 344
     for line in _wrap(snap.get("headline", ""), headline, WIDTH - 2 * MARGIN, 2):
         pen.text((MARGIN, y), line, font=headline, fill=INK)
         y += 56
     pen.text((MARGIN, max(y + 30, 470)), counts_line(snap, short=True),
-             font=_font("inter-400.ttf", 30), fill=INK)
+             font=_font(PLAIN, 30), fill=SOFT)
 
-    pen.text((MARGIN, 556), "orenth.app", font=_font("inter-600.ttf", 30),
-             fill=ACCENT)
+    pen.line([(MARGIN, 532), (WIDTH - MARGIN, 532)], fill=RULE, width=1)
+    pen.text((MARGIN, 556), "orenth.app", font=_font(BOLD, 30), fill=INK)
     note = "Not financial advice"
     pen.text((WIDTH - MARGIN - small.getlength(note), 562), note, font=small,
              fill=FAINT)

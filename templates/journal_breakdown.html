@@ -6,7 +6,6 @@
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">Your journal</span>
   <h1>What your journal says</h1>
   <p>Your closed trades, after costs, split by the setup you tagged, when you
     entered, how you felt and whether you kept to your plan. Measured on your own
@@ -67,9 +66,14 @@
     <span class="tail">{{ groups|length }} group{{ '' if groups|length == 1 else 's' }}</span></div>
   <div class="card pad0">
     <div class="tablewrap">
-      <table class="stack">
-        <thead><tr><th>Group</th><th class="r">Trades</th><th class="r">Hit rate</th>
-          <th class="r">Average</th><th class="r">Total</th><th>What it says</th></tr></thead>
+      {# Every table here has the same columns at the same widths, so a figure
+         sits in the same place from one to the next. Sized by its figures,
+         each table put them somewhere else. The average is the widest: its
+         margin goes under it. #}
+      <table class="stack" style="table-layout:fixed">
+        <thead><tr><th style="width:28%">Group</th><th class="r" style="width:10%">Trades</th>
+          <th class="r" style="width:10%">Hit rate</th><th class="r" style="width:15%">Average</th>
+          <th class="r" style="width:12%">Total</th><th>What it says</th></tr></thead>
         <tbody>
         {% for g in groups %}
           <tr>
@@ -77,8 +81,8 @@
             <td class="r fig" data-label="Trades">{{ g.trades }}</td>
             <td class="r fig" data-label="Hit rate">{{ g.hit_rate|pct }}</td>
             <td class="r fig {{ 'gain' if g.avg_r > 0 else 'loss' if g.avg_r < 0 }}" data-label="Average">{{ g.avg_r|signed(2) }}R
-              {% if g.margin is not none %}<div class="faint" style="font-size:var(--t-xs)">give or take {{ '%.2f'|format(g.margin) }}R</div>{% endif %}</td>
-            <td class="r fig" data-label="Total">{{ g.total_r|signed(2) }}R</td>
+              {% if g.margin is not none %}<div class="faint sans" style="font-size:var(--t-xs)">give or take {{ '%.2f'|format(g.margin) }}R</div>{% endif %}</td>
+            <td class="r fig {{ 'gain' if g.total_r > 0 else 'loss' if g.total_r < 0 }}" data-label="Total">{{ g.total_r|signed(2) }}R</td>
             <td class="soft" data-label="What it says">{{ g.verdict|capitalize }}</td>
           </tr>
         {% endfor %}
@@ -103,7 +107,7 @@
         <input class="field fig" id="target" name="target" type="number" step="any" min="0"
                inputmode="decimal" value="{{ '%g'|format(target_r) if target_r else '' }}">
       </div>
-      <div class="setfield" style="align-self:end"><button class="btn quiet" type="submit">Check</button></div>
+      <div class="setfield" style="align-self:end"><button class="btn" type="submit">Check</button></div>
     </form>
     {% if problem %}<p class="prose" style="margin-top:var(--s2);color:var(--loss)">{{ problem }}</p>{% endif %}
     <ul class="list" style="margin-top:var(--s3)">
@@ -126,7 +130,9 @@
 
 {% endif %}
 
-<p class="prose" style="margin-top:var(--s4)"><a href="{{ url_for('trades') }}">Back to the journal</a> ·
-  <a href="{{ url_for('survival_tool') }}{% if r.trades >= 20 %}?source=journal{% endif %}">How long your account lasts at each risk</a></p>
+<div style="display:flex;gap:var(--s1);flex-wrap:wrap;margin-top:var(--s4)">
+  <a class="btn quiet sm" href="{{ url_for('trades') }}">Back to the journal</a>
+  <a class="btn quiet sm" href="{{ url_for('survival_tool') }}{% if r.trades >= 20 %}?source=journal{% endif %}">How long your account lasts</a>
+</div>
 
 {% endblock %}

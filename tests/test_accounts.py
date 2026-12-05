@@ -1113,7 +1113,7 @@ try:
                        ("/analyse?symbol=NVDA&interval=1h", "change the timeframe"),
                        ("/research?symbol=GME", "look up GME"),
                        ("/screener?go=1&pe_max=20", "run your own screen"),
-                       ("/ideas?market=stocks&horizon=short", "short holds")):
+                       ("/ideas?market=stocks&horizon=short", "hold for days")):
         got = stranger.get(path).data.decode("utf-8", "replace")
         check("%s offers an account instead" % path, says in got)
 

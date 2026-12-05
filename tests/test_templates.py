@@ -84,15 +84,13 @@ def contrast(a, b):
 
 
 def _themes():
-    """The colour tokens of the light theme and of the dark one, from the CSS."""
+    """The colour tokens, from the CSS. The site is black only (2026-12-04),
+    so there is one set, and nothing may follow the phone's appearance."""
     css = open(STYLE, encoding="utf-8").read()
     token = re.compile(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;")
-    light_block = css[css.index(":root {"):css.index("@media (prefers-color-scheme: dark)")]
-    dark_start = css.index('[data-theme="light"])', css.index("prefers-color-scheme: dark"))
-    dark_block = css[dark_start:css.index("}", dark_start)]
-    light = dict(token.findall(light_block))
-    dark = dict(light, **dict(token.findall(dark_block)))
-    return css, {"light": light, "dark": dark}
+    start = css.index(":root {")
+    black = dict(token.findall(css[start:css.index("}", start)]))
+    return css, {"black": black}
 
 
 def test_text_colours_clear_aa_in_both_themes():
@@ -100,11 +98,13 @@ def test_text_colours_clear_aa_in_both_themes():
 
     Ratios were once solved against the card surface only, which left the
     BUY and WAIT chips, the active nav item, the plain-words box and every
-    primary button in the dark theme below the line.
+    primary button below the line. Black only now: one theme, no switch.
     """
     css, themes = _themes()
     grounds = ("--paper", "--surface", "--sunken")
     bad = []
+    if "prefers-color-scheme" in css or "data-theme" in css:
+        bad.append("the sheet still switches on the phone's appearance")
     for name, t in themes.items():
         for ink, washes in (("--ink", ("--accent-wash", "--hold-wash")),
                             ("--ink-2", ("--accent-wash", "--hold-wash")),
@@ -118,20 +118,26 @@ def test_text_colours_clear_aa_in_both_themes():
                 if ratio < 4.5:
                     bad.append("%s: %s %s on %s %s is %.2f"
                                % (name, ink, t[ink], ground, t[ground], ratio))
-        # Every primary button carries a white label.
-        if contrast("#ffffff", t["--accent-btn"]) < 4.5:
-            bad.append("%s: white on --accent-btn %s is %.2f"
-                       % (name, t["--accent-btn"],
-                          contrast("#ffffff", t["--accent-btn"])))
-    for rule in (r"\.btn:hover\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})",
-                 r"\.btn\.danger\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})",
-                 r"\.btn\.danger:hover\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})"):
+        # Every primary button is a white pill with a black label.
+        label = t["--accent-ink"]
+        if contrast(label, t["--accent-btn"]) < 4.5:
+            bad.append("%s: %s on --accent-btn %s is %.2f"
+                       % (name, label, t["--accent-btn"],
+                          contrast(label, t["--accent-btn"])))
+    label = themes["black"]["--accent-ink"]
+    for rule, ink in ((r"\.btn:hover\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})", label),
+                      (r"\.btn\.danger\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})", "#ffffff"),
+                      (r"\.btn\.danger:hover\s*\{[^}]*background:\s*(#[0-9a-fA-F]{6})",
+                       "#ffffff")):
         found = re.search(rule, css)
         if not found:
             bad.append("no rule matching %s" % rule)
-        elif contrast("#ffffff", found.group(1)) < 4.5:
-            bad.append("white on %s is %.2f" % (found.group(1),
-                                               contrast("#ffffff", found.group(1))))
+        elif contrast(ink, found.group(1)) < 4.5:
+            bad.append("%s on %s is %.2f" % (ink, found.group(1),
+                                            contrast(ink, found.group(1))))
+    danger = re.search(r"\.btn\.danger\s*\{([^}]*)\}", css)
+    if not danger or "color: #ffffff" not in danger.group(1):
+        bad.append("the danger button does not set its own white label")
     assert not bad, "\n".join(bad)
 
 
@@ -255,7 +261,7 @@ if __name__ == "__main__":
     test_no_stray_jinja_delimiters()
     print("   OK   jinja delimiters balanced")
     test_text_colours_clear_aa_in_both_themes()
-    print("   OK   text colours clear 4.5:1 on every ground, light and dark")
+    print("   OK   text colours clear 4.5:1 on every ground, in the black theme")
     test_shared_pieces_are_styled_everywhere()
     print("   OK   notices, counts and the skip link are styled wherever they appear")
     test_every_page_has_a_main_landmark_and_a_skip_link()

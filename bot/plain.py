@@ -730,7 +730,12 @@ def explain_company(research) -> Dict:
                 "One way of valuing it suggests today's price already assumes "
                 "a lot of growth.")
 
+    # The note asks the reader to check, so it links somewhere: the filing the
+    # year's sales came from, or else the company's list of filings.
+    report = next((r.get("url") for r in table.get("revenue") or []
+                   if year is not None and r.get("fy") == year), "")
     return {"available": True, "points": points, "currency": currency,
-            "note": ("Every number here comes from a document the company filed "
-                     "with the US regulator. You can open the filing and check "
-                     "it yourself.")}
+            "note": ("Every number here comes from documents the company filed "
+                     "with the US regulator, so you can check them yourself."),
+            "source": report or history.get("source_url", ""),
+            "source_words": "Open the filing" if report else "Open its filings"}

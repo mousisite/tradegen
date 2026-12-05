@@ -265,16 +265,16 @@ try:
                        ).data.decode("utf-8", "replace")
     page = _text(body)
     check("'up at most -3' means down at least 3%, not -300%",
-          "Up at most -3.0%" in page and "-300" not in page
+          "Up today at most -3.0%" in page and "-300" not in page
           and "<td><b>LOSR</b>" in body and "<td><b>FLAT</b>" not in body, page[:0])
     check("and the box still shows what was typed", 'value="-3"' in body)
     page = _text(_client.get("/screener?go=1&universe=day_losers&change_min=1"
                              ).data.decode("utf-8", "replace"))
-    check("'up at least 1' means 1%", "Up at least 1.0%" in page
+    check("'up at least 1' means 1%", "Up today at least 1.0%" in page
           and "100.0%" not in page)
     page = _text(_client.get("/screener?go=1&universe=day_losers&change_min=0.5"
                              ).data.decode("utf-8", "replace"))
-    check("and 0.5 means half a percent", "Up at least 0.5%" in page)
+    check("and 0.5 means half a percent", "Up today at least 0.5%" in page)
     body = _client.get("/screener?go=1&universe=day_losers"
                        ).data.decode("utf-8", "replace")
     flat = body[body.find("<td><b>FLAT</b>"):]

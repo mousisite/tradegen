@@ -39,7 +39,8 @@ def _money(value: float) -> str:
             return "%.1f%s" % (value / limit, suffix)
     if magnitude >= 1:
         return "%.0f" % value
-    return "%.2f" % value
+    # A bar chart's baseline reads 0, not 0.00 beside 300.0B.
+    return "%.2f" % value if value else "0"
 
 
 def _price(value: float, decimals: int = 0) -> str:
@@ -183,7 +184,7 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
                 lows: Sequence[float], closes: Sequence[float],
                 volumes: Sequence[float] = (), levels: Optional[Dict[str, float]] = None,
                 last: Optional[float] = None, as_of: str = "", day_label=None,
-                width: int = 720, height: int = 300, bars: int = 90,
+                width: int = 900, height: int = 300, bars: int = 90,
                 interval: str = "1d", zones: Sequence = (), marks: Sequence = (),
                 extra_levels: Optional[Dict[str, float]] = None, bands: Sequence = (),
                 calm: bool = False) -> str:
@@ -219,8 +220,8 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
                     stretching the scale to reach it would flatten the candles
       bands         [(start, end, label)]: light shading behind the candles
                     for a stretch of time, such as the Asia session
-      calm          hollow grey candles for a rise and ink ones for a fall,
-                    for anyone who finds red and green stir them up
+      calm          hollow grey candles for a rise and filled grey ones for a
+                    fall, for anyone who finds red and green stir them up
     Times here are bar start times, as in `times`.
     """
     n = min(len(times), len(opens), len(highs), len(lows), len(closes))
@@ -265,7 +266,9 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
         high, low = high * 1.01 + 0.01, low * 0.99 - 0.01
 
     # The right edge is for the levels' names: with none, the candles have it.
-    pad_left, pad_right, pad_top = 60, 86 if levels or extra else 14, 14
+    # The names start 16 in, clear of the latest price's dot: closer, it read
+    # as a bullet for a name pushed down beside it.
+    pad_left, pad_right, pad_top = 60, 96 if levels or extra else 14, 14
     vol_h = 44 if any(r[5] > 0 for r in rows) else 0
     gap = 10 if vol_h else 0
     pad_bottom = 24
@@ -284,6 +287,7 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
     pad_left += 7 * (len(_price(axis_high, decimals)) - len(_price(axis_high)))
     pad_right += 7 * max([len(said(v)) - len(_price(v)) for v in levels.values()] or [0])
     plot_w = width - pad_left - pad_right
+    name_x = width - pad_right + 16
     slot = plot_w / len(rows)
     body = max(1.0, slot * 0.62)
 
@@ -357,7 +361,9 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
         up = c >= o
         colour = "var(--gain)" if up else "var(--loss)"
         if calm:
-            colour = "var(--ink-3)" if up else "var(--ink)"
+            # Both grey, told apart by hollow and filled: on the black page a
+            # fall in white was the brightest thing on the chart.
+            colour = "var(--ink-3)" if up else "var(--ink-2)"
         x = x_at(i)
         top, bottom = y_at(max(o, c)), y_at(min(o, c))
         tip = "%s%s  open %s  high %s  low %s  close %s" % (
@@ -371,7 +377,7 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
                          'fill="var(--surface)" stroke="var(--ink-3)" stroke-width="1"/>'
                          % (x - body / 2, top, body, max(1.0, bottom - top)))
         elif calm:
-            parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="var(--ink)"/>'
+            parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="var(--ink-2)"/>'
                          % (x - body / 2, top, body, max(1.0, bottom - top)))
         else:
             parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>'
@@ -385,15 +391,19 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
         parts.append('</g>')
 
     # Where an old high or low was taken: a ring on that candle, at the level.
+    # Open, and small enough to leave a unit of the candle's slot spare (but
+    # never too small to see), so rings on candles side by side do not
+    # overlap or hide the candles under them.
+    ring = max(2.0, min(3.5, (slot - 2.5) / 2))
     for ts, price, _side, label in marks or ():
         if not _finite(price):
             continue
         j = bisect.bisect_left(starts, int(ts))
         if j >= len(starts) or starts[j] != int(ts):
             continue
-        parts.append('<circle cx="%.1f" cy="%.1f" r="3.5" fill="var(--surface)" '
+        parts.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="none" '
                      'stroke="var(--ink)" stroke-width="1.5"><title>%s</title></circle>'
-                     % (x_at(j), y_at(float(price)), _escape(label)))
+                     % (x_at(j), y_at(float(price)), ring, _escape(label)))
 
     # The plan's prices, labelled at the right edge where the eye ends up,
     # with any other levels, dotted and quieter, among them.
@@ -414,28 +424,34 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
                          'stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="1 3"/>'
                          '<text x="%d" y="%.1f" class="clab lvl">%s</text></g>'
                          % (_escape(name), _escape(said(price)), pad_left, y,
-                            width - pad_right, y, width - pad_right + 6, label_y,
+                            width - pad_right, y, name_x, label_y,
                             _escape(name)))
             continue
         parts.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="1.5" '
                      'stroke-dasharray="%s"/>' % (pad_left, y, width - pad_right, y, colour, dash))
         parts.append('<text x="%d" y="%.1f" class="clab lvl" style="fill:%s">%s %s</text>'
-                     % (width - pad_right + 6, label_y, colour, _escape(name), _escape(said(price))))
+                     % (name_x, label_y, colour, _escape(name),
+                        _escape(said(price))))
 
     if last is not None and math.isfinite(last):
+        # Just right of the newest candle, not on it: on top, it hid the day.
         now = "Now %s%s" % (said(last), ", as of " + as_of if as_of else "")
-        parts.append('<circle cx="%.1f" cy="%.1f" r="3.5" fill="var(--ink)"><title>%s</title></circle>'
-                     % (x_at(len(rows) - 1), y_at(last), _escape(now)))
+        parts.append('<circle cx="%.1f" cy="%.1f" r="2.5" fill="var(--ink)"><title>%s</title></circle>'
+                     % (x_at(len(rows) - 1) + body / 2 + 3, y_at(last), _escape(now)))
 
     # The first and last candle's dates, short enough to sit apart on a
     # phone. When the latest price was set is in the title and on its dot.
+    # The last ends under the last candle, or further right, under the
+    # levels' names, where a phone's two 12-character times would meet.
     first_day, last_day = day(rows[0][0]), day(rows[-1][0])
     if first_day:
         parts.append('<text x="%d" y="%d" class="clab">%s</text>'
                      % (pad_left, height - 6, _escape(first_day)))
     if last_day:
+        last_x = max(width - pad_right,
+                     min(width - 2, pad_left + 7 * len(first_day + last_day + zone) + 14))
         parts.append('<text x="%d" y="%d" text-anchor="end" class="clab">%s</text>'
-                     % (width - pad_right, height - 6, _escape(last_day + zone)))
+                     % (last_x, height - 6, _escape(last_day + zone)))
     parts.append("</svg>")
     return "".join(parts)
 
@@ -445,7 +461,7 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
 # ---------------------------------------------------------------------------
 
 def bar_chart(years: Sequence[int], values: Sequence[Optional[float]],
-              width: int = 340, height: int = 170,
+              width: int = 300, height: int = 150,
               title: str = "", money: bool = True,
               label: Optional[Callable[[int], str]] = None,
               fmt: Optional[Callable[[float], str]] = None) -> str:
@@ -459,6 +475,8 @@ def bar_chart(years: Sequence[int], values: Sequence[Optional[float]],
     (money, or a fraction as a percent with money=False). The operator's
     analyses-per-day chart passes both: its keys are days, given as epoch
     seconds, and its values are counts.
+
+    Drawn about as wide as a phone's card, so its labels are not shrunk there.
     """
     pairs = [(int(y), float(v)) for y, v in zip(years, values)
              if v is not None and math.isfinite(float(v))]

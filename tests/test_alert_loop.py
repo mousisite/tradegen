@@ -413,7 +413,7 @@ try:
     said = [f.message for f in alerts.check_stops(conn)["fired"] if f.trade_id == eve]
     journal = web._touched_day({"interval": "1h"}, dipped_late(), evening)
     check("on the day the journal says it was, an evening crossing included",
-          len(said) == 1 and "traded at 94 on 10 Nov, past" in said[0]
+          len(said) == 1 and "traded at 94.00 on 10 Nov, past" in said[0]
           and journal == "10 Nov 2025", (said, journal))
 
     # Two checks at once both read the trade before either marks it.
@@ -808,14 +808,14 @@ try:
                highs=[199.0] * 60 + [199.2, 201.0, 199.4])
     out = feed("SPK", ran, T0 + 1300)
     check("a level traded and left between two checks is told, with the price and the bar",
-          said(out, up) == "SPK traded at 201 in the 14:40 UTC bar on 11 Nov, above the 200 you "
-                           "set, and was last at 199.5.", said(out, up))
+          said(out, up) == "SPK traded at 201.00 in the 14:40 UTC bar on 11 Nov, above the 200.00 "
+                           "you set, and was last at 199.50.", said(out, up))
     out = feed("SPK", ran, T0 + 1310)
     check("once", said(out, up) is None)
     out = feed("SPK", five(flat + [201.0], end=T0 + 1500, live=201.5,
                            highs=[199.0] * 60 + [201.5]), T0 + 1900)
     check("the price itself past the level is told as it always was",
-          said(out, up) == "SPK is 201.5, above the 200 you set.", said(out, up))
+          said(out, up) == "SPK is 201.50, above the 200.00 you set.", said(out, up))
     out = feed("SPK", five(flat + [201.0, 199.5], end=T0 + 1800, live=199.5,
                            highs=[199.0] * 60 + [201.5, 201.2]), T0 + 2200)
     check("and the bars it was told in are not told again when it comes back",
@@ -839,7 +839,8 @@ try:
     feed("SPD", daily([100.0] * 40), LAST - DAY + 7 * 3600)
     out = feed("SPD", daily([100.0] * 40, lows=[100.0] * 39 + [88.0]), LAST + 7 * 3600)
     check("on daily bars it is told once the day is over, a one-off switching off",
-          said(out, down) == "SPD traded at 88 on 11 Nov, below the 90 you set, and was last at 100."
+          said(out, down) == "SPD traded at 88.00 on 11 Nov, below the 90.00 you set, and was "
+                             "last at 100.00."
           and conn.execute("SELECT active FROM alerts WHERE id=?", (down,)).fetchone()[0] == 0,
           said(out, down))
 
@@ -851,7 +852,7 @@ try:
     over = five(under + [101.0, 101.2], end=T0 + 600)
     out = feed("MAV", over, T0 + 1000)
     check("a cross on a bar that finished between two checks is told",
-          (said(out, cross) or "").startswith("MAV closed at 101 in the 14:35 UTC bar on 11 Nov, "
+          (said(out, cross) or "").startswith("MAV closed at 101.00 in the 14:35 UTC bar on 11 Nov, "
                                               "back above its 50-bar average"), said(out, cross))
     out = feed("MAV", over, T0 + 1010)
     check("once", said(out, cross) is None)
@@ -990,13 +991,14 @@ try:
     said_then = meanwhile(lambda page: db.alert_edit(page, lower, 204.0, "", user=fay.id))
     check("nor marked as looked at with the new one, which the next check tells of",
           said_then == [] and kept(lower) == (1, 204.0, None, None)
-          and ["HHH is 205, above the 204 you set."]
+          and ["HHH is 205.00, above the 204.00 you set."]
           == [f.message for f in alerts.check(conn, user=fay.id)["fired"]], kept(lower))
     db.alert_delete(conn, lower)
     noted = db.alert_add(conn, "HHH", "price_above", threshold=200.0, user=fay.id)
     said_then = meanwhile(lambda page: db.alert_edit(page, noted, 200.0, "a note", user=fay.id))
     check("a note changed is no other question, so it is told",
-          said_then == ["HHH is 205, above the 200 you set."] and kept(noted)[0] == 0, said_then)
+          said_then == ["HHH is 205.00, above the 200.00 you set."] and kept(noted)[0] == 0,
+          said_then)
     db.alert_delete(conn, noted)
     call = db.alert_add(conn, "HHH", "near_52w_low", threshold=0.01, user=fay.id)
     alerts.check(conn, user=fay.id)
@@ -1316,12 +1318,12 @@ try:
     SERIES["HHH"] = year_of(105.0)
     msg = {f.alert_id: f.message for f in alerts.check(conn, user=carol.id)["fired"]}.get(hi["id"], "")
     check("a price past the high is a new high, not 'within -4%'",
-          "above its 52-week high of 101: a new high" in msg and "within -" not in msg, msg)
+          "above its 52-week high of 101.00: a new high" in msg and "within -" not in msg, msg)
     lo = db.alert_add(conn, "HHH", "near_52w_low", threshold=0.02, user=carol.id)
     SERIES["HHH"] = year_of(80.0)
     msg = {f.alert_id: f.message for f in alerts.check(conn, user=carol.id)["fired"]}.get(lo, "")
     check("and a price under the low is a new low",
-          "below its 52-week low of 99: a new low" in msg, msg)
+          "below its 52-week low of 99.00: a new low" in msg, msg)
     young = db.alert_add(conn, "JJJ", "near_52w_high", threshold=0.05, user=carol.id)
     SERIES["JJJ"] = lambda interval: daily([10.0] * 199 + [9.9], [10.2] * 200)
     msg = {f.alert_id: f.message for f in alerts.check(conn, user=carol.id)["fired"]}.get(young, "")

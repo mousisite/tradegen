@@ -15,10 +15,9 @@ NAME = "Orenth"
 DESCRIPTION = ("Stock and crypto research that back-tests its own advice, "
                "charges real trading costs, and says when it has no edge.")
 
-# The site's own colours, from the tokens in static/style.css: the dark
-# theme's ground, which is also the icons' tile, and the light theme's paper.
-DARK = "#191817"
-LIGHT = "#f4f3ee"
+# The site's own ground, from the tokens in static/style.css: black, which
+# is also the icons' tile. The site has no light theme.
+DARK = "#000000"
 
 # (file in static/, pixels, purpose). The maskable ones fill the square with
 # the dark ground, for phones that crop icons to their own shape; the badge

@@ -450,8 +450,9 @@ try:
           'aria-label="Daily price, as of 2026-11-11, market closed"' in body
           and ">as of 2026-11-11, market closed</span>" in body
           and "Daily candles" in body)
-    check("drawn twice, so a phone gets the narrow one",
-          body.count('class="chart trade"') == 2 and ".tradechart .narrow" in body)
+    check("drawn three times, so a tablet and a phone get their own",
+          body.count('class="chart trade"') == 3 and ".tradechart .narrow" in body
+          and ".tradechart .mid" in body)
     # A finger cannot point at a candle: those words are for a mouse alone.
     with open(os.path.join(harness.ROOT, "static", "style.css"), encoding="utf-8") as fh:
         touch = fh.read().split("@media (hover: none) {", 1)[1].split("\n}", 1)[0]

@@ -218,7 +218,7 @@ def discounted_cash_flow(f: Fundamentals, price: float,
 
     v.assumptions = [
         Assumption("fcf", "Starting free cash flow", fcf, norm["source"], False),
-        Assumption("growth", "Growth in year 1, fading to the long-run rate by year %d"
+        Assumption("growth", "Growth in year\u00a01, fading to the long-run rate by year\u00a0%d"
                    % years, growth, growth_src),
         Assumption("terminal_growth", "Growth thereafter", terminal_growth, "assumed"),
         Assumption("discount", "Discount rate", discount, discount_src),
@@ -372,8 +372,8 @@ def reverse_dcf(f: Fundamentals, price: float, years: int = 10,
     solved = "the lowest tried" if v.implied_at_limit else "solved"
     v.assumptions = [
         Assumption("price", "Current price", price, "live market", False),
-        Assumption("implied_growth", "Growth the price implies in year 1, fading "
-                   "to the long-run rate by year %d" % years, implied, solved),
+        Assumption("implied_growth", "Growth the price implies in year\u00a01, fading "
+                   "to the long-run rate by year\u00a0%d" % years, implied, solved),
         Assumption("implied_average", "The same as a yearly average", average, solved),
         Assumption("discount", "Discount rate", discount, "CAPM"),
         Assumption("terminal_growth", "Growth thereafter", terminal_growth, "assumed"),
@@ -417,7 +417,7 @@ def multiples(f: Fundamentals, price: float) -> Valuation:
 
     checks = [
         ("pe", "Price to earnings", 25.0, "x"),
-        ("forward_pe", "Forward P/E", 22.0, "x"),
+        ("forward_pe", "Forward price to earnings", 22.0, "x"),
         ("ps", "Price to sales", 3.0, "x"),
         ("pb", "Price to book", 4.0, "x"),
         ("ev_ebitda", "EV to EBITDA", 15.0, "x"),

@@ -38,7 +38,9 @@
         <label for="horizon">How long do you hold?</label>
         <select class="field" id="horizon" name="horizon" aria-describedby="why-horizon">
           {% for key, spec in horizons.items() %}
-            <option value="{{ key }}" data-why="{{ spec.why }}" {{ 'selected' if key == horizon }}>{{ spec.label }}</option>
+            {# The example account cannot scan for days; said before the tap
+               rather than on the page it leads to. #}
+            <option value="{{ key }}" data-why="{{ spec.why }}" {{ 'selected' if key == horizon }}>{{ spec.label }}{% if demo and key == 'short' %} (needs a free account){% endif %}</option>
           {% endfor %}
         </select>
         <div class="hint" id="why-horizon" aria-live="polite">{{ horizons[horizon].why }}</div>
@@ -74,20 +76,20 @@
   {% set looked = result.looked_at or 0 %}
   {% set total = result.asked_for_now or result.asked_for or 0 %}
   <div class="plainbox scanning" role="status" aria-live="polite" style="margin-top:var(--s3)">
-    <span class="eyebrow">{{ 'Waiting its turn' if result.queued else 'Refreshing' if result.refreshing else 'Still checking' }}</span>
     {% if result.queued %}
       <p class="lead" style="margin:0">Waiting for another scan to finish.</p>
       <p class="prose" style="margin:var(--s2) 0 0">The server runs one scan at
         a time, so this one starts as soon as the one ahead of it is done.
     {% else %}
-      <p class="lead" style="margin:0">{{ looked }} of {{ total }} looked at so far.</p>
-      <div class="meter" style="margin:var(--s2) 0"><i style="width:{{ ((looked / total * 100) if total else 0)|round(1) }}%"></i></div>
+      <p class="lead" style="margin:0">{{ 'Refreshing' if result.refreshing else 'Still checking' }}:
+        {{ looked }} of {{ total }} looked at so far.</p>
+      <div class="meter" style="margin:var(--s2) 0"><i style="width:{{ ((looked / total * 100) if total else 0)|round(1) }}%;background:var(--accent)"></i></div>
       <p class="prose" style="margin:0">
     {% endif %}
       {% if result.refreshing %}
         Below is the last finished scan, with prices read at
         {{ result.checked_at }}, while a fresh one {{ 'waits' if result.queued else 'runs' }}.
-      {% elif not result.queued %}
+      {% elif not result.queued and (result.passed or result.watch or result.dropped) %}
         The list below is only what has been checked so far. It is not ranked
         yet and will change as the rest come in.
       {% endif %}
@@ -98,7 +100,6 @@
 {% if result %}
 
 <div class="plainbox" style="margin-top:var(--s3)">
-  <span class="eyebrow">In plain words</span>
   <p class="lead">
     {% if result.partial %}
       {% if result.passed %}So far, {{ result.passed_total }} worth a look.{% else %}Nothing so far.{% endif %}
@@ -115,7 +116,8 @@
   {% if result.refresh_note %}
     <p class="prose"><b>Not refreshed.</b> {{ result.refresh_note }}</p>
   {% endif %}
-  <p class="prose">{{ result.summary }}</p>
+  {# While it runs, the box above already says how far it has got. #}
+  {% if not result.partial %}<p class="prose">{{ result.summary }}</p>{% endif %}
   {% if result.warning %}
     <p class="prose"><b>Worth knowing.</b> {{ result.warning }}</p>
   {% endif %}
@@ -131,7 +133,8 @@
 {% if result.passed %}
 <section>
   <div class="sechead">
-    <h2>{{ 'So far, not ranked' if result.partial else 'Ready now' if result.complete else 'Not ranked' }}</h2>
+    {# Not "Ready now": most rows can be a WAIT, which says do not buy yet. #}
+    <h2>{{ 'So far, not ranked' if result.partial else 'Shortlist' if result.complete else 'Not ranked' }}</h2>
     <span class="count">{% if result.passed|length < result.passed_total %}{{ result.passed|length }} of {% endif %}{{ result.passed_total }}</span>
     <span class="tail">a setup is firing and it has paid off before</span>
   </div>
@@ -147,29 +150,37 @@
         </tr></thead>
         <tbody>
         {% for r in result.passed %}
+          {# A stock of a dollar or more trades in whole cents, so its prices
+             show to the cent: no broker takes 41.094, and a column of them
+             lines up. A coin keeps its finer steps. #}
+          {% set cents = r.asset_class != 'crypto' and (r.price or 0) >= 1 %}
+          {% set now = r.price|round(2) if cents else r.price %}
+          {% set entry = r.entry|round(2) if cents and r.entry else r.entry %}
+          {% set stop = r.stop|round(2) if cents and r.stop else r.stop %}
           <tr>
             <td class="r fig" data-label="Rank"><b>{{ r.rank or '—' }}</b></td>
             <td class="lead"><b>{{ r.symbol }}</b></td>
             <td data-label="Call"><span class="chip {{ 'long' if r.action == 'BUY'
-                 else 'short' if r.action == 'SHORT' else 'hold' }}">{{ r.action }}</span></td>
-            <td class="r fig" data-label="Price">{{ r.price|price }}</td>
-            <td class="r fig" data-label="Enter at">{{ r.entry|price(r.stop) if r.entry else '—' }}</td>
-            <td class="r fig loss" data-label="Get out at">{{ r.stop|price(r.entry) if r.stop else '—' }}</td>
+                 else 'short' if r.action == 'SHORT'
+                 else 'hold' if r.action == 'WAIT' else 'mute' }}">{{ r.action }}</span></td>
+            <td class="r fig" data-label="Price">{{ now|price }}</td>
+            <td class="r fig" data-label="Enter at">{{ entry|price(stop) if entry else '—' }}</td>
+            <td class="r fig loss" data-label="Get out at">{{ stop|price(entry) if stop else '—' }}</td>
             <td class="r fig {{ 'loss' if (r.gap_multiple or 0) > 2.5 }}" data-label="Gap risk">
               {{ "%.1fx"|format(r.gap_multiple) if r.gap_multiple else '—' }}</td>
             <td class="r fig" data-label="Worked before">
               {{ ((r.probability or 0) * (r.samples or 0))|round|int }} of {{ r.samples }}
-              {% if not r.reliable %}<span class="faint">thin</span>{% endif %}
+              {% if not r.reliable %}<span class="faint sans">thin</span>{% endif %}
               {% if r.accounts == 'sound' %}
-                <div class="faint" style="font-size:var(--t-xs)">accounts check out</div>
+                <div class="faint sans" style="font-size:var(--t-xs)">accounts check out</div>
               {% elif r.accounts == 'not filed' %}
-                <div class="faint" style="font-size:var(--t-xs)">no filings to check</div>
+                <div class="faint sans" style="font-size:var(--t-xs)">no filings to check</div>
               {% elif r.accounts == 'not judged' %}
-                <div class="faint" style="font-size:var(--t-xs)">its accounts could not be judged</div>
+                <div class="faint sans" style="font-size:var(--t-xs)">its accounts could not be judged</div>
               {% elif r.accounts == 'unchecked' %}
-                <div class="faint" style="font-size:var(--t-xs)">filings not read in time</div>
+                <div class="faint sans" style="font-size:var(--t-xs)">filings not read in time</div>
               {% elif r.accounts == 'unreadable' %}
-                <div class="faint" style="font-size:var(--t-xs)">filings could not be read just now</div>
+                <div class="faint sans" style="font-size:var(--t-xs)">filings could not be read just now</div>
               {% endif %}
             </td>
             <td class="r">
@@ -188,6 +199,8 @@
       is nothing to rank it against.{% else %}Ranked 1 to {{ result.passed_total }} by {{ result.ranked_as }}.
       Number 1 is the best on that measure, not the safest and not a
       recommendation.{% endif %}
+      BUY is at about today's price. WAIT means not yet: wait for the price
+      to reach "Enter at".
       "Worked before" counts how many times this same setup reached its target
       before its stop, on this instrument's own history. "Gap risk" is how much
       worse than your stop an overnight move could be: at 3x, a gap costs three
@@ -264,7 +277,8 @@
         {% for r in result.watch %}
           <tr>
             <td><b>{{ r.symbol }}</b></td>
-            <td class="r fig" data-label="Price">{{ r.price|price }}</td>
+            {# To the cent, as in the list above. #}
+            <td class="r fig" data-label="Price">{{ (r.price|round(2) if r.asset_class != 'crypto' and (r.price or 0) >= 1 else r.price)|price }}</td>
             <td class="r fig" data-label="Worked before">
               {{ ((r.probability or 0) * (r.samples or 0))|round|int }} of {{ r.samples }}</td>
             {# Every row here is a stand-aside. Leaning down with no way to

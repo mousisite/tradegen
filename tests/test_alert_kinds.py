@@ -261,7 +261,7 @@ FEED["ES=F"] = live(before, 101.2, moment)
 said = told(aid)
 print("   " + str(said))
 check("told when it trades above",
-      said == "ES=F is at 101.2, above yesterday's high of 101. " + alerts.FACT, said)
+      said == "ES=F is at 101.20, above yesterday's high of 101.00. " + alerts.FACT, said)
 FEED["ES=F"] = live(before, 101.25, moment)
 check("quiet while it stays above", told(aid) is None)
 FEED["ES=F"] = live(before, 100.9, moment)
@@ -442,7 +442,7 @@ check("with no None anywhere a visitor reads", ">None<" not in page
       and 'value="None"' not in page and "nan" not in re.sub(r"<[^>]+>", " ", page).split(),
       [f for f in forms if f[1] == "None"])
 detail = page[page.find("<h2>Strategy detail</h2>"):page.find("What the columns and words mean")]
-rows = re.findall(r"<tr>\s*<td>([^<]+)</td>", detail)
+rows = re.findall(r'<tr>\s*<td class="lead">([^<]+)', detail)
 check("the strategy table has its twelve rows, and nothing on the page speaks of a trial",
       len(rows) == 12 and not web.strategies_mod.TRIAL
       and "on trial" not in page.lower(), rows[:3])

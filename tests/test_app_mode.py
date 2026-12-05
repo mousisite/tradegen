@@ -236,7 +236,9 @@ try:
         check("%s inside the app: the bar has the four places and More" % who,
               re.findall(r'<nav class="tabbar"[^>]*>', inside)
               and [h for h in links_in(inside, '<nav class="tabbar"', '<details')]
-              == ["/", "/ideas", "/trades", "/monitor"])
+              # A visitor's Analyse is the example's: their front page is the pitch.
+              == ["/" if client is member else "/analyse?symbol=NVDA&amp;interval=1d",
+                  "/ideas", "/trades", "/monitor"])
     # The screenshot box spoke of clicking, dragging and Ctrl+V. What it says,
     # not the page's script, which is the same in both.
     def shown(page):
@@ -1063,7 +1065,8 @@ check("and says what is wrong in plain words",
       "No connection" in offline and "needs the internet" in offline
       and "Try again" in offline)
 check("and tries the site again", "https://orenth.app/" in offline)
-check("and has a dark version", "prefers-color-scheme: dark" in offline)
+check("and is black, as the site is", "--paper: #000000;" in offline
+      and "prefers-color-scheme" not in offline)
 check("and takes the launch screen away", "'SplashScreen', 'hide'" in offline)
 check("and sets only the status bar's text, since the page runs under the bar",
       "'StatusBar', 'setStyle'" in offline and "setBackgroundColor" not in offline)

@@ -11,30 +11,13 @@
   <h1>Which trading strategies actually work?</h1>
   <p>{{ shown }} strategies, back-tested every day on popular stocks and coins,
     after trading costs. Best first. Tap one to see every stock.</p>
-  {% set inside = strategy_count - daily_strategy_count %}
-  <p>{{ strategy_count }} strategies decide Orenth's calls.
-    {% if unlisted %}{{ unlisted }} of them {{ 'has' if unlisted == 1 else 'have' }}
-    fewer than {{ method.min }} separate trades on every stock and coin tested so
-    far, too few to list here.{% endif %}
-    {% if inside %}{{ inside }} of them {{ 'reads' if inside == 1 else 'read' }} the inside
-    of a trading day, so {{ 'it only fires' if inside == 1 else 'they only fire' }} on
-    shorter bars and {{ 'is' if inside == 1 else 'are' }} not in this daily test.{% endif %}</p>
-  {% if trial_count %}
-  <p>{{ trial_count }} more {{ 'strategy is' if trial_count == 1 else 'strategies are' }} on trial: marked
-    <span class="chip mute">on trial</span>, measured here the same way, and not used
-    in Orenth's calls until the record shows an edge.</p>
-  {% endif %}
-  <p>These are today's popular names, picked after the years they were tested
-    on. Where a name rose over those years, buying it on any day kept money
-    too, so a strategy that mostly bought can look skilled without being so,
-    and one that mostly shorted can look worse than it was. The shaded rows
-    are exactly that: a buy, and a short, on every tested day. Set each
-    strategy beside the one on its side.</p>
-  <p>How the same strategies did across the analyses people run on this site,
-    with its standard settings, is on <a href="{{ url_for('strategies') }}">Strategies</a>.</p>
+  {# Only what it takes to read the table: on a phone the first rows show on
+     the first screen. The rest is under the table. #}
   <p>Each result has a margin of error after it. It is green only when the
-    whole margin is above zero, and red only when it is all below. With
-    {{ shown }} strategies tested, one or two can look this good by luck alone.</p>
+    whole margin is above zero, and red only when it is all below. The shaded
+    rows are buying, and shorting, on every tested day: set each strategy
+    beside the one on its side. With {{ shown }} strategies tested, one or two
+    can look this good by luck alone.</p>
 </div>
 
 <div class="card pad0">
@@ -50,14 +33,16 @@
       {% for t in table %}
         <tr{% if t.baseline %} style="background:var(--sunken)"{% endif %}>
           <td class="lead">{% if t.baseline %}<b>{{ 'Shorting' if t.baseline == 'short' else 'Buying' }} on every tested day</b>{% else %}<a href="{{ url_for('backtest_page', name=strategy_slug(t.strategy)) }}">{{ label_of(t.strategy) }}</a>{% if t.strategy in trial_names %}
-            <span class="chip mute" style="white-space:nowrap">on trial</span>{% endif %}{% if t.side == 'short' %}
-            <span class="soft" style="font-size:var(--t-xs);white-space:nowrap">mostly shorts</span>{% endif %}{% endif %}</td>
+            <span class="chip mute" style="white-space:nowrap">on trial</span>{% endif %}
+            {# The family, here on a phone only, in place of its own cell. Held
+               to "mostly shorts", so no line starts with its dot. #}
+            {% if t.side == 'short' %}<span class="soft nowrap" style="font-size:var(--t-xs)">mostly shorts<span class="fam-tag"> · {{ t.family.replace('_', ' ') }}</span></span>{% else %}<span class="soft fam-tag nowrap" style="font-size:var(--t-xs)">· {{ t.family.replace('_', ' ') }}</span>{% endif %}{% endif %}</td>
           <td data-label="Kept a trade" class="r fig" style="white-space:nowrap"><span class="{{ 'gain' if t.verdict == 1 else 'loss' if t.verdict == -1 }}">{{ t.kept|signed(2) }}R</span>{% if t.se is not none %}
             <span class="soft">±{{ '%.2f'|format(2 * t.se) }}</span>{% endif %}</td>
           <td data-label="Kept money on" class="r fig">{{ t.paid }} of {{ t.tested }}</td>
           <td data-label="Hit rate" class="r fig">{{ (t.wins / t.n)|pct(0) }}</td>
           <td data-label="Days tested" class="r fig soft">{{ "{:,}".format(t.n) }}</td>
-          <td data-label="Family" class="soft">{% if t.baseline %}no strategy{% else %}{{ t.family.replace('_', ' ') }}{% endif %}</td>
+          <td data-label="Family" class="soft fam">{% if t.baseline %}no strategy{% else %}{{ t.family.replace('_', ' ') }}{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -67,6 +52,22 @@
     <div class="blank">Being tested right now. This fills in within a day.</div>
   {% endif %}
 </div>
+
+{% set inside = strategy_count - daily_strategy_count %}
+<p class="prose" style="margin-top:var(--s3)">{{ strategy_count }} strategies decide Orenth's calls.
+  {% if unlisted %}{{ unlisted }} of them {{ 'has' if unlisted == 1 else 'have' }}
+  fewer than {{ method.min }} separate trades on every stock and coin tested so
+  far, too few to list here.{% endif %}
+  {% if inside %}{{ inside }} of them {{ 'reads' if inside == 1 else 'read' }} the inside
+  of a trading day, so {{ 'it only fires' if inside == 1 else 'they only fire' }} on
+  shorter bars and {{ 'is' if inside == 1 else 'are' }} not in this daily test.{% endif %}</p>
+{% if trial_count %}
+<p class="prose">{{ trial_count }} more {{ 'strategy is' if trial_count == 1 else 'strategies are' }} on trial: marked
+  <span class="chip mute">on trial</span>, measured here the same way, and not used
+  in Orenth's calls until the record shows an edge.</p>
+{% endif %}
+<p class="prose">How the same strategies did across the analyses people run on this site,
+  with its standard settings, is on <a href="{{ url_for('strategies') }}">Strategies</a>.</p>
 
 {% include "_method.html" %}
 

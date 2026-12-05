@@ -41,11 +41,12 @@ def _hex(colour: str):
     return tuple(int(colour[i:i + 2], 16) for i in (0, 2, 4))
 
 
-# The grounds and the accent from static/style.css: --paper and --ink in the
-# light theme, and the dark theme's lifted accent.
-PAPER = _hex("#f4f3ee")
-DARK_GROUND = _hex("#191817")
-DARK_ACCENT = _hex("#e89268")
+# From static/style.css: the black ground, the white ink and the gain green
+# of the mark's last candle. The site is black only, so the launch screen is
+# the same in the phone's light and dark appearance.
+GROUND = _hex("#000000")
+MARK = _hex("#f2f2f2")
+GAIN = _hex("#1cc294")
 
 ICON = 1024
 SPLASH = 2732
@@ -75,8 +76,8 @@ def main() -> None:
     os.makedirs(OUT, exist_ok=True)
     pictures = {
         "icon-only.png": icon(logo),
-        "splash.png": splash(logo, PAPER, logo.INK, logo.ACCENT),
-        "splash-dark.png": splash(logo, DARK_GROUND, PAPER, DARK_ACCENT),
+        "splash.png": splash(logo, GROUND, MARK, GAIN),
+        "splash-dark.png": splash(logo, GROUND, MARK, GAIN),
     }
     for name, image in pictures.items():
         if image.mode != "RGB":

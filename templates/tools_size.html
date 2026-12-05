@@ -6,7 +6,6 @@
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">A tool</span>
   <h1>How big a position?</h1>
   <p>Give your account, how much of it one trade may lose, and where you enter and
     put your stop. You get the size that loses no more than that at the stop, in
@@ -35,7 +34,7 @@
         <option value="futures" {{ 'selected' if kind == 'futures' }}>Futures contracts</option>
       </select>
     </div>
-    <div class="setfield">
+    <div class="setfield fut">
       <label for="contract">Contract <span class="faint">futures only</span></label>
       <select class="field" id="contract" name="contract">
         {% for code, c in contracts.items() %}
@@ -44,7 +43,7 @@
         <option value="own" {{ 'selected' if asked.contract == 'own' }}>Another: give its dollars a point</option>
       </select>
     </div>
-    <div class="setfield">
+    <div class="setfield fut own">
       <label for="point_value">Dollars a point <span class="faint">for another contract</span></label>
       <input class="field fig" id="point_value" name="point_value" type="number" step="any" min="0"
              inputmode="decimal" value="{{ asked.point_value }}">
@@ -70,7 +69,8 @@
       <input class="field fig" id="cost" name="cost" type="number" step="any" min="0"
              inputmode="decimal" value="{{ asked.cost }}"
              placeholder="{{ '%g'|format(default_cost[kind]) }}">
-      <div class="hint">Empty uses your settings: {{ '%g'|format(default_cost.shares) }} for
+      <div class="hint">2 means 0.02% of the trade, in and out. Empty uses your
+        settings: {{ '%g'|format(default_cost.shares) }} for
         shares, {{ '%g'|format(default_cost.coins) }} for coins,
         {{ '%g'|format(default_cost.futures) }} for futures.</div>
     </div>
@@ -123,13 +123,13 @@
   <div class="sechead"><h2>The hit rate you need</h2></div>
   <div class="card pad0">
     <div class="tablewrap">
-      <table class="stack">
+      <table>
         <thead><tr><th>Reward to risk</th><th class="r">Win at least</th></tr></thead>
         <tbody>
         {% for row in result.breakeven %}
           <tr>
-            <td><b>{{ '%.2f'|format(row.reward) }} to 1</b>{% if row.target %} <span class="faint">your target</span>{% endif %}</td>
-            <td class="r fig" data-label="Win at least">{{ '%.1f'|format(row.needed * 100) }}%</td>
+            <td><b><span class="fig">{{ '%.2f'|format(row.reward) }}</span> to 1</b>{% if row.target %} <span class="faint">your target</span>{% endif %}</td>
+            <td class="r fig">{{ '%.1f'|format(row.needed * 100) }}%</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -173,8 +173,8 @@
         <tbody>
         {% for row in fixed.rows %}
           <tr>
-            <td><b>{{ row.ticks }} ticks</b></td>
-            <td class="r fig" data-label="Points">{{ '%g'|format(row.points) }}</td>
+            <td class="wide" data-label="Stop"><b><span class="fig">{{ row.ticks }}</span> ticks</b></td>
+            <td class="r fig" data-label="Points">{{ '%.2f'|format(row.points) }}</td>
             <td class="r fig" data-label="Lost at the stop">{{ row.cash|money }}</td>
             <td class="r fig" data-label="Of the account">{{ '%.2f'|format(row.pct) }}%</td>
           </tr>
@@ -193,7 +193,9 @@
 </section>
 
 <p class="prose" style="margin-top:var(--s4)">Measured on the numbers you type; this
-  is arithmetic, not advice about what to trade. See also
-  <a href="{{ url_for('survival_tool') }}">how long an account lasts at each risk</a>.</p>
+  is arithmetic, not advice about what to trade.</p>
+<div style="margin-top:var(--s2)">
+  <a class="btn quiet sm" href="{{ url_for('survival_tool') }}">How long an account lasts</a>
+</div>
 
 {% endblock %}

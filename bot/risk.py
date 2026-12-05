@@ -113,8 +113,10 @@ def profile(symbol: str, interval: str = "1d", benchmark: str = "SPY") -> RiskPr
     """Measure an instrument's risk against its own history and the market."""
     bars = fetch_bars(symbol, interval)
     rets = daily_returns(bars)
+    # Days in words a beginner reads; "bars" only where a bar is not a day.
     out = RiskProfile(symbol=bars.symbol, samples=len(rets),
-                      period="{:,} {} bars".format(
+                      period="{:,} trading days".format(len(bars)) if interval == "1d"
+                      else "{:,} {} bars".format(
                           len(bars), _BAR_WORDS.get(interval, interval)))
 
     if len(rets) < 30:

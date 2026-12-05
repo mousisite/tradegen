@@ -2,22 +2,29 @@
 {% set active = 'trades' %}
 {% set long = t['direction'] > 0 %}
 {% block title %}{{ t['symbol'] }} trade · Orenth{% endblock %}
-{# Drawn twice like the analysis page's chart: shrunk to a phone, the wide
-   drawing's labels would be a few pixels tall, so a phone gets the narrow one. #}
+{# Drawn three times like the analysis page's chart: shrunk to a tablet or a
+   phone, the wide drawing's labels would be too small to read, so each gets
+   one drawn for about its width. #}
 {% block head_extra %}<meta name="robots" content="noindex">{% if pic.wide %}<style>
   .tradechart .chart { max-height: 380px; }
-  .tradechart .narrow { display: none; }
-  @media (max-width: 600px) {
+  .tradechart .mid, .tradechart .narrow { display: none; }
+  @media (max-width: 1000px) {
     .tradechart .wide { display: none; }
+    .tradechart .mid { display: block; }
+  }
+  @media (max-width: 700px) {
+    .tradechart .mid { display: none; }
     .tradechart .narrow { display: block; }
+  }
+  @media (max-width: 600px) {
     .tradechart .chart { max-height: none; }
   }
 </style>{% endif %}{% endblock %}
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">See the trade</span>
   <h1>{{ t['symbol'] }}, {{ 'long' if long else 'short' }}</h1>
+  <p class="meta">See the trade</p>
   <p>Entered {{ pic.entered }} New York time{% if pic.left %}, closed {{ pic.left }}{% else %}, still open{% endif %}.
     Drawn from {{ t['symbol'] }}'s own prices, not a screenshot.</p>
 </div>
@@ -26,6 +33,7 @@
   {% if pic.wide %}
     <div class="tradechart">
       <div class="wide">{{ pic.wide|safe }}</div>
+      <div class="mid">{{ (pic.mid or pic.wide)|safe }}</div>
       <div class="narrow">{{ pic.narrow|safe }}</div>
     </div>
     {% set lines = ['entry', 'stop'] + (['target'] if t['target1'] else []) + (['exit'] if pic.left else []) %}
@@ -48,9 +56,9 @@
       <dt>Target</dt><dd class="fig gain">{{ t['target1']|price(t['entry'], t['stop'], out) if t['target1'] else 'none set' }}</dd>
       {% if t['status'] == 'closed' %}
         <dt>Exit</dt><dd class="fig">{{ out|price(t['entry'], t['stop'], t['target1']) }}{% if parts.parts %}
-          <span class="faint">average of {{ parts.exits|length }} exits</span>{% endif %}</dd>
+          <span class="faint sans">average of {{ parts.exits|length }} exits</span>{% endif %}</dd>
         <dt>Result</dt><dd class="fig {{ 'gain' if (parts.r or 0) > 0 else 'loss' if (parts.r or 0) < 0 }}">{{ parts.r|signed }}R
-          <span class="faint">before costs</span></dd>
+          <span class="faint sans">before costs</span></dd>
       {% endif %}
     </dl>
   </div>

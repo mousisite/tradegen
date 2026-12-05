@@ -87,7 +87,11 @@
     <div class="blank">
       {% if symbol or regime != 'all' %}No strategy has {{ minimum }} measured setups for that choice yet.
       <a href="{{ url_for('strategies') }}">See every instrument and condition</a>
-      {%- else %}Nothing measured yet. Analyse a few instruments and this table fills in.{% endif %}
+      {%- else %}Nothing measured yet. Analyse a few instruments and this table fills in.
+      <div class="cta-stack" style="margin-top:var(--s2)">
+        <a class="btn" href="{{ url_for('index') }}">Analyse a stock</a>
+        <a class="btn quiet" href="{{ url_for('backtests') }}">See strategy tests</a>
+      </div>{% endif %}
     </div>
   {% endif %}
 </div>

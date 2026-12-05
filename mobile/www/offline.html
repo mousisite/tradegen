@@ -3,38 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>No connection · Orenth</title>
 <!-- Shown by the app itself, from inside the app, whenever orenth.app cannot
      be reached. It must work with no connection at all, so everything is in
      this one file: no fonts, pictures or scripts are fetched. The colours are
-     the site's own, light and dark. -->
+     the site's own: it is black only, in the phone's light and dark alike. -->
 <style>
   :root {
-    color-scheme: light;
-    --paper: #f4f3ee;
-    --surface: #faf9f5;
-    --ink: #191817;
-    --ink-2: #5a554e;
-    --accent: #c96442;
-    --accent-btn: #bc5736;
-    --rule: #d8d3c8;
-    --focus: #aa4f30;
-    --serif: 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+    color-scheme: dark;
+    --paper: #000000;
+    --surface: #0b0b0b;
+    --ink: #f2f2f2;
+    --ink-2: #a8a8a8;
+    --gain: #1cc294;
+    --accent-btn: #ededed;
+    --accent-ink: #000000;
+    --rule: #2e2e2e;
+    --focus: #ffffff;
     --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --paper: #191817;
-      --surface: #22201e;
-      --ink: #f4f3ee;
-      --ink-2: #a8a199;
-      --accent: #e89268;
-      --accent-btn: #bc5736;
-      --rule: #3a3733;
-      --focus: #e89268;
-    }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -53,22 +40,22 @@
   }
   main { max-width: 22rem; }
   .mark { color: var(--ink); margin: 0 auto 20px; width: 56px; height: 56px; }
-  .mark .lit { fill: var(--accent); }
+  .mark .lit { fill: var(--gain); }
   h1 {
-    font-family: var(--serif);
-    font-weight: 500;
+    font-family: var(--sans);
+    font-weight: 600;
     font-size: 30px;
     line-height: 1.15;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.03em;
     margin: 0 0 12px;
   }
   p { margin: 0 0 28px; color: var(--ink-2); }
   button {
     font: 600 17px/1 var(--sans);
-    color: #fff;
+    color: var(--accent-ink);
     background: var(--accent-btn);
     border: 0;
-    border-radius: 8px;
+    border-radius: 999px;
     padding: 15px 28px;
     min-width: 12rem;
     min-height: 48px;
@@ -124,15 +111,14 @@
     var C = window.Capacitor;
     if (C && typeof C.nativePromise === 'function' &&
         typeof C.isPluginAvailable === 'function') {
-      var dark = !!(window.matchMedia &&
-                    window.matchMedia('(prefers-color-scheme: dark)').matches);
       var quiet = function () {};
       if (C.isPluginAvailable('SplashScreen')) {
         C.nativePromise('SplashScreen', 'hide', {}).catch(quiet);
       }
-      // The page runs under the status bar; only its text changes.
+      // The page runs under the status bar; only its text changes, to light
+      // (DARK) over the black page, whatever the phone's appearance.
       if (C.isPluginAvailable('StatusBar')) {
-        C.nativePromise('StatusBar', 'setStyle', { style: dark ? 'DARK' : 'LIGHT' }).catch(quiet);
+        C.nativePromise('StatusBar', 'setStyle', { style: 'DARK' }).catch(quiet);
       }
       if (C.isPluginAvailable('NavigationGuard')) {
         C.nativePromise('NavigationGuard', 'lastPage', {}).then(function (r) {

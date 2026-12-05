@@ -620,11 +620,11 @@ try:
     check("a mostly-short strategy's page sets it beside shorting every day, in bold",
           "It shorted on 75% of its trades, so set it beside <b>shorting on every "
           "tested day</b> of the same stocks, weighted the same way, which kept "
-          "<b>-0.15R</b>. Buying on every one kept +0.05R." in page)
+          '<b class="fig">-0.15R</b>. Buying on every one kept <span class="fig">+0.05R</span>.' in page)
     check("and each stock beside both", "Shorting every day" in page and "-0.20R" in page)
     check("and beside holding the index, saying which",
           "Holding the index instead, the same money for 10 trading days" in page
-          and "+0.15R a trade" in page and "SPY, a fund holding the S&amp;P 500." in page)
+          and '+0.15R</span> a trade' in page and "SPY, a fund holding the S&amp;P 500." in page)
     check("the method says what each yardstick is",
           "shorting on every tested day</b> for one that mostly shorted" in page
           and "<b>holding the index</b>: the same money put in an index instead"

@@ -15,7 +15,7 @@
   <div class="cols b">
     {% for key, p in presets.items() %}
       <div class="card">
-        <div style="font-weight:600;font-size:var(--t-base);font-family:var(--serif)">
+        <div style="font-weight:600;font-size:var(--t-base)">
           {{ p.label }}</div>
         <p class="prose" style="margin-top:6px">{{ p.why }}</p>
         {# To the results, which on a phone are screens below the filters: the
@@ -31,7 +31,10 @@
 </section>
 
 <section>
-  <div class="sechead"><h2>Or build your own</h2></div>
+  {# The example account's own screen ends at a sign-up page: said before
+     anyone fills in seventeen boxes. #}
+  <div class="sechead"><h2>Or build your own</h2>
+    {% if demo %}<span class="tail">needs a free account; the ready-made screens above do not</span>{% endif %}</div>
   <div class="card">
     <form method="get" action="{{ url_for('screener') }}#results" data-working>
       <input type="hidden" name="go" value="1">
@@ -55,11 +58,19 @@
         </div>
       </div>
 
+      {# Before the boxes it explains, not under the button. #}
+      <p class="prose" style="margin-top:var(--s3)">
+        Filters marked slower need a company's full figures, fetched one
+        company at a time, so they run only on names that passed everything
+        else.
+        Type percentages as whole numbers: 15 for 15%, 0.5 for half a percent,
+        -3 for down 3%.
+      </p>
       <div class="setgrid" style="margin-top:var(--s3)">
         {% for key, spec in filter_specs.items() %}
           <div class="setfield">
             <label for="f-{{ key }}">{{ spec.label }}
-              {% if spec.deep %}<span class="faint">slower</span>{% endif %}</label>
+              {% if spec.deep %}<span class="faint">(slower)</span>{% endif %}</label>
             <input class="field fig" id="f-{{ key }}" name="{{ key }}" type="number"
                    step="any" value="{{ typed.get(key, '') }}"
                    placeholder="{{ 'percent' if spec.unit in ('pct', 'points') else
@@ -72,20 +83,16 @@
       </div>
       <button class="btn" type="submit" style="margin-top:var(--s3)">Run screen</button>
     </form>
-    <p class="prose" style="margin-top:var(--s3)">
-      Filters marked slower need full company fundamentals, which are fetched
-      one company at a time. Those run only on names that already passed
-      everything else.
-      Type percentages as whole numbers: 15 for 15%, 0.5 for half a percent,
-      -3 for down 3%.
-    </p>
   </div>
 </section>
 
 {% if result %}
 <section id="results">
   <div class="sechead">
-    <h2>Results</h2>
+    {# Named for the ready-made screen that ran, which on a phone is screens
+       above. A screen of your own is just the results. #}
+    {% set ran = presets.get(preset_key) %}
+    <h2>{{ ran.label if ran else 'Results' }}</h2>
     <span class="count">{{ result.passed|length }} passed</span>
     <span class="tail">{{ result.scanned }} scanned from {{ result.universe }},
       {{ result.rejected }} rejected{% if result.not_checked %},
@@ -109,7 +116,9 @@
   <div class="card pad0">
     {% if result.passed %}
     <div class="tablewrap">
-      <table class="stack">
+      {# Eleven columns are too wide for a tablet, so there each result is a
+         card, five figures to a line; on a phone three to a line. #}
+      <table class="stack three{% if result.deep %} tight five{% endif %}">
         <thead><tr>
           <th>Instrument</th><th class="r">Price</th><th class="r">Today</th>
           <th class="r">Market cap</th><th class="r">P/E</th>
@@ -119,24 +128,28 @@
         </tr></thead>
         <tbody>
         {% for c in result.passed %}
+          {# Coloured by the figure as it is shown, rounded: a fall too small
+             to show reads 0.0%, and is not drawn as a loss. #}
+          {% set today = ((c.change_pct or 0) * 100)|round(1) %}
+          {% set growth = ((c.revenue_growth or 0) * 100)|round %}
           <tr>
             <td><b>{{ c.symbol }}</b>
-              <div class="faint" style="font-size:var(--t-xs)">{{ c.name|truncate(34, true, '…', 0) }}</div></td>
+              <div class="faint" style="font-size:var(--t-xs)">{{ c.name|truncate(34, false, '…', 0) }}</div></td>
             <td class="r fig" data-label="Price">{{ c.price|price }}{% if c.currency not in ('', 'USD') %}
               <span class="faint">{{ c.currency }}</span>{% endif %}</td>
-            <td class="r fig {{ 'gain' if (c.change_pct or 0) > 0 else 'loss' if (c.change_pct or 0) < 0 else '' }}" data-label="Today">
+            <td class="r fig {{ 'gain' if today > 0 else 'loss' if today < 0 else '' }}" data-label="Today">
               {{ c.change_pct|pct(1) if c.change_pct is not none else '—' }}</td>
             <td class="r fig" data-label="Market cap">{{ c.size or '—' }}</td>
             <td class="r fig" data-label="P/E">{{ "%.1f"|format(c.pe) if c.pe else '—' }}</td>
             {% if result.deep %}
               <td class="r fig" data-label="ROE">{{ c.roe|pct if c.roe is not none else '—' }}</td>
               <td class="r fig" data-label="Margin">{{ c.net_margin|pct if c.net_margin is not none else '—' }}</td>
-              <td class="r fig {{ 'gain' if (c.revenue_growth or 0) > 0 else '' }}" data-label="Growth">
+              <td class="r fig {{ 'gain' if growth > 0 else 'loss' if growth < 0 else '' }}" data-label="Growth">
                 {{ c.revenue_growth|pct if c.revenue_growth is not none else '—' }}</td>
               <td class="r fig" data-label="Quality">{{ c.quality|pct if c.quality is not none else '—' }}</td>
             {% endif %}
             <td class="r fig soft" data-label="Off high">{{ c.off_high|pct if c.off_high is not none else '—' }}</td>
-            <td class="r">
+            <td class="r nowrap">
               <a data-working href="{{ url_for('analyse', symbol=c.symbol, interval='1d',
                                                exact=exact_arg(c.symbol)) }}">Analyse</a>
               ·
@@ -159,7 +172,7 @@
 
   {% if result.notes %}
     <div class="card" style="margin-top:var(--s3)">
-      <ul class="list warn">{% for n in result.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+      <ul class="list">{% for n in result.notes %}<li>{{ n }}</li>{% endfor %}</ul>
     </div>
   {% endif %}
 
@@ -168,6 +181,19 @@
     a shortlist to investigate, not a list to buy. Where a figure was not
     reported the instrument was excluded rather than assumed to pass.
   </p>
+  {% if result.deep and result.passed %}
+  <p class="prose">
+    ROE is return on equity: the profit made on each dollar the owners have
+    in it. Off high is how far the price is below its highest of the past
+    year. Quality is the share of seven health checks it passes (profit,
+    margins, ROE, growth, cash coming in, debt, money for this year's bills),
+    counting only the checks its figures could answer: 100% means none
+    failed, not a perfect company.
+  </p>
+  {% elif result.passed %}
+  <p class="prose">Off high is how far the price is below its highest of the
+    past year.</p>
+  {% endif %}
 </section>
 {% endif %}
 

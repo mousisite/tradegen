@@ -1,8 +1,9 @@
 """Draw the Orenth mark, and every file that is made from it.
 
 The mark is an O -- the ring -- holding three candlesticks that step upward.
-The last one is in the accent colour: of the three setups, the one that
-cleared the bar, which is the only thing this app is for.
+The last one is in the gain green: of the three setups, the one that
+cleared the bar, which is the only thing this app is for. It is the one
+coloured thing in the mark, as colour on the site is kept for money.
 
 It is defined once, in a 1000-unit square, and every output below is drawn
 from that single definition. The favicon, the app icons, the profile picture
@@ -26,9 +27,10 @@ from typing import List, Optional, Tuple
 
 from PIL import Image, ImageDraw
 
-INK = (25, 24, 23)
-PAPER = (244, 243, 238)
-ACCENT = (201, 100, 66)
+# The site's black ground, its white ink and its gain green (static/style.css).
+INK = (0, 0, 0)
+PAPER = (242, 242, 242)
+ACCENT = (28, 194, 148)
 
 CENTRE = 500
 RING_OUTER = 400
@@ -120,7 +122,7 @@ def render(size: int, background: Optional[Tuple[int, int, int]] = None,
 
 
 def svg(bold: bool = False, ring: str = "currentColor",
-        candle: str = "currentColor", accent: str = "#c96442",
+        candle: str = "currentColor", accent: str = "#1cc294",
         background: Optional[str] = None) -> str:
     """The same drawing as SVG, sharp at any size."""
     ring_w, rects = shapes(bold)
@@ -141,12 +143,12 @@ def svg(bold: bool = False, ring: str = "currentColor",
 def _partial() -> str:
     """The inline version for the site header and the sign-in page.
 
-    Ring and plain candles follow the text colour and the last candle follows
-    the accent, so dark mode swaps both without a second file. It is the bold
+    Ring and plain candles follow the text colour and the last candle the
+    gain green, both from the site's own tokens. It is the bold
     weight because the header draws it at 20 pixels.
     """
-    body = svg(bold=True, accent="var(--accent)")
-    body = body.replace('fill="var(--accent)"', 'style="fill:var(--accent)"')
+    body = svg(bold=True, accent="var(--gain)")
+    body = body.replace('fill="var(--gain)"', 'style="fill:var(--gain)"')
     body = body.replace(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">',
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" '
@@ -242,8 +244,8 @@ def _write(root: str) -> List[Tuple[str, int]]:
          "brand", "mark-1024-light.png")
 
     for name, text in (("logo.svg", svg()),
-                       ("logo-tile.svg", svg(ring="#f4f3ee", candle="#f4f3ee",
-                                             background="#191817"))):
+                       ("logo-tile.svg", svg(ring="#f2f2f2", candle="#f2f2f2",
+                                             background="#000000"))):
         full = os.path.join(static, "brand", name)
         with open(full, "w", encoding="utf-8") as fh:
             fh.write(text)

@@ -56,13 +56,8 @@ class MainViewController: CAPBridgeViewController {
             webView.navigationDelegate = filter
         }
 
-        // The site's paper colour, or its dark ground in dark mode.
-        let ground: UIColor = UIColor(dynamicProvider: { (traits: UITraitCollection) -> UIColor in
-            if traits.userInterfaceStyle == .dark {
-                return UIColor(red: 25.0 / 255.0, green: 24.0 / 255.0, blue: 23.0 / 255.0, alpha: 1.0)
-            }
-            return UIColor(red: 244.0 / 255.0, green: 243.0 / 255.0, blue: 238.0 / 255.0, alpha: 1.0)
-        })
+        // The site's ground: black, in light mode and dark alike.
+        let ground: UIColor = UIColor.black
         webView.backgroundColor = ground
         webView.scrollView.backgroundColor = ground
 

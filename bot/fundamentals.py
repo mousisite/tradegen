@@ -228,7 +228,7 @@ def load(symbol: str, with_sec: bool = True) -> Fundamentals:
 
     # Valuation
     _put(m, "pe", "Price to earnings", g(detail, "trailingPE"), "x")
-    _put(m, "forward_pe", "Forward P/E", g(stats, "forwardPE"), "x")
+    _put(m, "forward_pe", "Forward price to earnings", g(stats, "forwardPE"), "x")
     _put(m, "peg", "PEG ratio", g(stats, "pegRatio"), "x")
     _put(m, "pb", "Price to book", g(stats, "priceToBook"), "x")
     _put(m, "ps", "Price to sales", g(stats, "priceToSalesTrailing12Months")
@@ -351,9 +351,12 @@ def _reconcile(out: Fundamentals, facts: "sec_mod.CompanyFacts") -> None:
         return "" if unit == "USD" else unit
 
     if filed_revenue:
+        # The day with non-breaking hyphens: on a phone it broke at one,
+        # "filed 2026-" over "02-25".
         _put(out.metrics, "sec_revenue", "Revenue (last annual report)",
              filed_revenue["value"], "usd", "SEC filing",
-             "fiscal %s, filed %s" % (filed_revenue.get("fy"), filed_revenue.get("filed")))
+             "fiscal %s, filed %s" % (filed_revenue.get("fy"),
+                                      (filed_revenue.get("filed") or "").replace("-", "\u2011")))
         out.metrics["sec_revenue"].currency = currency(filed_revenue)
         market = out.get("revenue")
         same = (currency(filed_revenue) or "USD") == (out.accounts_currency or "USD")
@@ -431,6 +434,9 @@ def _quality_words(score: Optional[float], known: int) -> str:
     if score is None or known < 5:
         return ("Too little was reported to judge business quality. This is "
                 "normal for funds, ETFs and many foreign listings.")
+    # Every check passed is not "almost every": the list under it says None.
+    if score == 1:
+        return "Strong on every measure that could be checked."
     if score >= 0.85:
         return "Strong on almost every measure that could be checked."
     if score >= 0.6:

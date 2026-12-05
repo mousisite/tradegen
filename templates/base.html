@@ -7,7 +7,7 @@
 {# viewport-fit=cover lets the page draw under a phone's notch and home bar;
    style.css keeps the bars and the loading screen clear of them. #}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 {# Without these, pasting the link anywhere shows a bare URL and nothing else.
    A card with a picture and a sentence is the difference between a link people
    click and a link people scroll past. #}
@@ -72,11 +72,11 @@
 }
 </script>
 {# Preconnect first so the font request is not waiting on DNS and TLS.
-   Source Serif stands in for Tiempos, Inter for Styrene, JetBrains Mono for
-   the figures. All three have real fallback stacks in the CSS. #}
+   Geist for every word, Geist Mono for every figure and small label, each
+   one variable file with a real fallback stack in the CSS. #}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
 {# Real files, not a data: URI. Google fetches an icon to put beside a search
    result and ignores anything inline, so the inline version got a generic
@@ -89,15 +89,13 @@
 <link rel="apple-touch-icon" sizes="180x180"
       href="{{ url_for('static', filename='icon-180.png') }}">
 {# Installing it as an app. The bar above the page takes the page's own
-   ground in each theme. On an iPhone the status bar keeps its default
-   style: black-translucent would set its white clock over the light
-   theme's cream bar, where it cannot be read. #}
+   black. On an iPhone the page runs under the status bar, whose clock is
+   white over it; the top bar keeps its own content clear of the notch. #}
 <link rel="manifest" href="{{ url_for('manifest') }}">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f3ee">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191817">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Orenth">
 {# Counts visits for Metricool. Their tag loads a script that sends the full
    address, query string and all, and /email/stop carries a token there. This
@@ -115,6 +113,14 @@
 {% endif %}
 </head>
 <body>
+<!-- impeccable:direction
+THESIS: A black stage where colour means money. Words are white and grey; only a call's green, red or amber, and the figures of gains and losses, carry colour. Refuses the default finance look of blue accents and stat-tile dashboards.
+OWN-WORLD: spline.design's look, pinned by the owner: #000 ground, #0b0b0b cards on #2e2e2e hairlines, white and grey Geist, Geist Mono for figures and small capital labels, white pill primary, outline pill secondary.
+STORY: A beginner from TikTok sees one call and the record behind it, believes it because the misses are shown too, and checks the next stock.
+FIRST VIEWPORT: Front page, centred: the mark, then a 40-64px headline with its stressed word heavier, one grey line, a white pill to sign up beside an outline pill to look around, then a real latest call. Signature interaction: rows and cards answer a pointer with a brighter hairline and an arrow that steps right; motion is hover only, 180ms ease-out, flat and fast.
+FORM: brief-pinned world (spline.design), canon by the owner's choice; seed e5757a82.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+-->
 {# The first stop for a keyboard, so the ten links in the bar are one press
    rather than ten on every page. Off screen until it has focus. Not in the
    iPhone app, which has no row of links to skip and reads as an app, not a
@@ -127,8 +133,13 @@
    a phone. Eight links and an avatar are 720 pixels wide, and on a 390 pixel
    phone the row pushed the whole page wider than the screen: the links past
    the edge were unreachable and the page could be zoomed out. #}
+{# For someone not signed in the front page is the pitch, not an analysis, so
+   Analyse opens the example's, as "Look around first" does. The wordmark is
+   still the way to the front page. #}
+{% set analyse_href = url_for('analyse', symbol='NVDA', interval='1d')
+   if (demo or not current_user) else url_for('index') %}
 {% set nav_items = [
-  (url_for('index'), 'home', 'Analyse'),
+  (analyse_href, 'home', 'Analyse'),
   (url_for('ideas'), 'ideas', 'Find'),
   (url_for('screener'), 'screener', 'Screener'),
   (url_for('portfolio'), 'portfolio', 'Portfolio'),
@@ -157,13 +168,17 @@
          someone who has one. The page it opens does both, and signing in
          comes back to the page they were on, with what was asked of it only
          where the page is nothing without that: an address can carry any
-         words, and they are not repeated. #}
-      {% if auth_on and (demo or not current_user) and active != 'signin' %}
-        {% set here = none if request.method != 'GET'
+         words, and they are not repeated. Kept on the sign-in pages too,
+         marked as the page you are on, keeping where they were headed: left
+         out, the whole row of links jumped sideways. #}
+      {% if auth_on and (demo or not current_user) %}
+        {% set here = (next_url or none) if active == 'signin'
+           else none if request.method != 'GET'
            or request.endpoint in (none, 'index', 'email_stop')
            else request.full_path.rstrip('?') if request.endpoint in
            ('analyse', 'research', 'ideas', 'screener') else request.path %}
-        <a class="btn sm" href="{{ url_for('signin', next=here) }}" rel="nofollow">Sign in</a>
+        <a class="btn sm quiet" href="{{ url_for('signin', next=here) }}" rel="nofollow"
+           {% if active == 'signin' %}aria-current="page"{% endif %}>Sign in</a>
       {% endif %}
       {% if go_pro and active != 'pricing' %}
         <a class="btn sm" href="{{ url_for('pricing') }}" data-go-pro>Go Pro</a>
@@ -233,7 +248,11 @@
     <div class="inner">
       <span><b>You are looking around an example account.</b>
         Nothing here is yours, and nothing you tap can change it.</span>
-      <a class="btn sm" href="{{ url_for('signin') }}">Create free account</a>
+      {# Not on a page that is itself the ask, whose own button comes back
+         to what was asked: two of the same button, going two ways. #}
+      {% if not ask_on_page %}
+        <a class="btn sm" href="{{ url_for('signin') }}">Create free account</a>
+      {% endif %}
     </div>
   </div>
 {% endif %}
@@ -252,18 +271,20 @@
   can stop describing the future at any moment. Day trading loses money for the
   large majority of retail participants. Never risk money you cannot afford to
   lose.
-  <br>
-  {# Inside the iPhone app the bar along the bottom is the way round, and a
-     website's row of links under every page is not an app's: only Terms and
-     Privacy stay, and the rest are in the bar's More. #}
-  <a href="{{ url_for('terms') }}">Terms</a> ·
-  <a href="{{ url_for('privacy') }}">Privacy</a>{% if not in_app %} ·
-  <a href="{{ url_for('stocks_index') }}">Popular stocks</a> ·
-  <a href="{{ url_for('backtests') }}">Strategy tests</a> ·
-  <a href="{{ url_for('learn') }}">Price action, tested</a> ·
-  <a href="{{ url_for('record') }}">Track record</a>{% if billing_on %} ·
-  <a href="{{ url_for('pricing') }}">Pricing</a>{% endif %}{% endif %}
 </p>
+{# Inside the iPhone app the bar along the bottom is the way round, and a
+   website's row of links under every page is not an app's: only Terms and
+   Privacy stay, and the rest are in the bar's More. A row of their own, each
+   link a full finger's height on a touch screen. #}
+<nav class="footlinks" aria-label="About Orenth">
+  <a href="{{ url_for('terms') }}">Terms</a>
+  <a href="{{ url_for('privacy') }}">Privacy</a>{% if not in_app %}
+  <a href="{{ url_for('stocks_index') }}">Popular stocks</a>
+  <a href="{{ url_for('backtests') }}">Strategy tests</a>
+  <a href="{{ url_for('learn') }}">Price action, tested</a>
+  <a href="{{ url_for('record') }}">Track record</a>{% if billing_on %}
+  <a href="{{ url_for('pricing') }}">Pricing</a>{% endif %}{% endif %}
+</nav>
 </footer>
 </div>
 
@@ -275,7 +296,7 @@
    it. The icons are the front page's for the same places. #}
 {% set more_keys = ['screener', 'portfolio', 'strategies', 'settings', 'account', 'legal'] %}
 <nav class="tabbar" aria-label="Sections">
-  <a href="{{ url_for('index') }}" {% if active == 'home' %}aria-current="page"{% endif %}>
+  <a href="{{ analyse_href }}" {% if active == 'home' %}aria-current="page"{% endif %}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>

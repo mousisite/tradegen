@@ -7,7 +7,7 @@
 {# A trade's tags as small chips: its setup, feeling and checklist, and a
    daily rule it was logged against. #}
 {% macro tag_chips(t) %}{% set said = tags.tags_of(t) %}{% set broke = tags.broke_of(t) %}{% if said or broke %}
-  <div class="tags">{% for word in said %}<span class="chip mute">{{ word }}</span>{% endfor %}{% if broke %}<span class="chip hold" title="Logged after {{ broke|join(' and ') }} said to stop">broke a rule</span>{% endif %}</div>{% endif %}{% endmacro %}
+  <div class="tags">{% for word in said %}<span class="chip mute">{{ word }}</span>{% endfor %}{% if broke %}<span class="chip ink" title="Logged after {{ broke|join(' and ') }} said to stop">broke a rule</span>{% endif %}</div>{% endif %}{% endmacro %}
 
 {# The call a trade was taken from, when it came from an analysis: logging one
    writes "from run #12 (BUY)" into the trade. Empty for any other trade. #}
@@ -18,6 +18,8 @@
 {% macro qty(v) %}{{ ('%.6f'|format(v)).rstrip('0').rstrip('.') }}{% endmacro %}
 
 {% block content %}
+{# Why a trade was closed, as it is kept and as it is said. #}
+{% set why_words = {'target': 'Hit the target', 'stop': 'Hit the stop', 'manual': 'My own choice'} %}
 
 <div class="pagehead">
   <h1>Your trading journal</h1>
@@ -50,10 +52,10 @@
     <div class="f"><div class="k">Hit rate</div>
       <div class="v fig">{{ summary.hit_rate|pct }}</div>
       <div class="n">{{ summary.wins }} won · {{ summary.losses }} lost{% if summary.scratches %} · {{ summary.scratches }} even{% endif %}</div></div>
-    <div class="f"><div class="k">Expectancy</div>
+    <div class="f"><div class="k">Average per trade</div>
       <div class="v fig {{ 'gain' if summary.expectancy_r > 0 else 'loss' if summary.expectancy_r < 0 }}">
-        {{ summary.expectancy_r|signed(3) }}R</div>
-      <div class="n">per trade{% if summary.after_costs %}, after costs{% endif %}</div></div>
+        {{ summary.expectancy_r|signed(2) }}R</div>
+      {% if summary.after_costs %}<div class="n">after costs</div>{% endif %}</div>
     <div class="f"><div class="k">Total</div>
       <div class="v fig {{ 'gain' if summary.total_r > 0 else 'loss' if summary.total_r < 0 }}">
         {{ summary.total_r|signed(2) }}R</div>
@@ -63,9 +65,11 @@
     <div class="f"><div class="k">Average loss</div>
       <div class="v fig{{ ' loss' if summary.avg_loss_r < 0 }}">{{ summary.avg_loss_r|signed(2) }}R</div></div>
     <div class="f"><div class="k">Profit factor</div>
-      <div class="v fig">{{ "%.2f"|format(summary.profit_factor) if summary.profit_factor else '—' }}</div></div>
+      <div class="v fig">{{ "%.2f"|format(summary.profit_factor) if summary.profit_factor else '—' }}</div>
+      <div class="n">won for each 1 lost</div></div>
     <div class="f"><div class="k">Worst drawdown</div>
-      <div class="v fig">{{ "%.2f"|format(summary.max_drawdown_r) }}R</div></div>
+      <div class="v fig">{{ "%.2f"|format(summary.max_drawdown_r) }}R</div>
+      <div class="n">deepest fall from a high</div></div>
   </div>
   <p class="prose" style="margin-top:var(--s3)">R is what a trade risked, from
     its entry to its stop: +2R made twice that, and -1R lost it.</p>
@@ -93,9 +97,13 @@
     results split by setup, session, feeling and whether you followed your plan.</p>
 </div>
 {% endif %}
-<p class="prose" style="margin:var(--s2) 0 var(--s5)"><a href="#log">Log a trade by hand</a> · Tools:
-  <a href="{{ url_for('size_tool') }}">how big a position</a> ·
-  <a href="{{ url_for('survival_tool') }}">how long an account lasts at each risk</a></p>
+{# Where to go from here, as buttons a finger can hit: as a line of links
+   each was 19 pixels tall, and the last broke in two. #}
+<div style="display:flex;gap:var(--s1);flex-wrap:wrap;margin:var(--s3) 0 var(--s5)">
+  <a class="btn quiet sm" href="#log">Log a trade by hand</a>
+  <a class="btn quiet sm" href="{{ url_for('size_tool') }}">How big a position</a>
+  <a class="btn quiet sm" href="{{ url_for('survival_tool') }}">How long an account lasts</a>
+</div>
 
 <section id="open">
   <div class="sechead">
@@ -133,8 +141,8 @@
                 at {{ p.avg_exit|price }}{{ ' on average' if p.parts > 1 }},
                 {{ p.pnl|signed }}</div>{% endif %}
               {{ tag_chips(t) }}
-              <div style="font-size:var(--t-xs)"><a href="{{ url_for('trade_picture', trade_id=t['id']) }}">See the trade</a></div></td>
-            <td data-label="Side"><span class="chip {{ 'long' if long else 'short' }}">
+              <div style="font-size:var(--t-xs)"><a class="nowrap" href="{{ url_for('trade_picture', trade_id=t['id']) }}">See the trade</a></div></td>
+            <td data-label="Side"><span class="chip mute">
               {{ 'Long' if long else 'Short' }}</span></td>
             {% set stop_now = m.stop if m.stop is defined else t['stop'] %}
             {% set beside = [t['entry'], stop_now, t['target1']] + ([t['stop']] if m.moved else []) %}
@@ -143,28 +151,34 @@
                since opening, and only ever tighter; the plan's R stays
                measured from the stop it was opened with. #}
             <td class="r fig loss" data-label="Stop">{{ stop_now|price(*beside) }}
-              {% if m.trail %}<div class="faint" style="font-size:var(--t-xs)">{{ m.trail.words() }}
+              {% if m.trail %}<div class="faint sans" style="font-size:var(--t-xs)">{{ m.trail.words() }}
                 {{ 'under' if long else 'over' }} {{ m.best|price }}</div>
-              <div class="faint" style="font-size:var(--t-xs)">{% if m.moved %}{{ 'up' if long else 'down' }}
+              <div class="faint sans" style="font-size:var(--t-xs)">{% if m.moved %}{{ 'up' if long else 'down' }}
                 from {{ t['stop']|price(*beside) }}{% else %}not moved yet{% endif %}</div>
-              {% elif t['trail_pct'] or t['trail_dist'] %}<div class="faint" style="font-size:var(--t-xs)">trailing</div>{% endif %}</td>
+              {% elif t['trail_pct'] or t['trail_dist'] %}<div class="faint sans" style="font-size:var(--t-xs)">trailing</div>{% endif %}</td>
             <td class="r fig gain" data-label="Target">{{ t['target1']|price(*beside) }}
-              {% if rr is not none %}<div class="faint" style="font-size:var(--t-xs)">plans {{ "%.2f"|format(rr) }}&thinsp;:&thinsp;1</div>{% endif %}</td>
+              {% if rr is not none %}<div class="faint sans nowrap" style="font-size:var(--t-xs)">plans {{ "%.2f"|format(rr) }}&thinsp;:&thinsp;1</div>{% endif %}</td>
             <td class="r fig" data-label="Now">{{ m.price|price if m.price else '—' }}
-              {% if m.split_words %}<div class="faint" style="font-size:var(--t-xs)">quoted {{ m.quoted|price }}
+              {% if m.split_words %}<div class="faint sans" style="font-size:var(--t-xs)">quoted {{ m.quoted|price }}
                 today, after a {{ m.split_words }} split</div>{% endif %}</td>
             <td class="r fig {{ 'gain' if (m.r or 0) > 0 else 'loss' if (m.r or 0) < 0 }}" data-label="Open R">
               {{ m.r|signed if m.r is not none else '—' }}</td>
             <td data-label="State">
               {% if m.status == 'past stop' %}<span class="chip short">Stopped</span>
-                {# Traded through and back: when, since the stop shown is today's. #}
+                {# Traded through and back: when, since the stop shown is today's.
+                   A day this year goes without the year; the form's now, New
+                   York's, says which year that is. The day and month stay on
+                   one line: in this narrow column "30" ended one and "Nov" began
+                   the next. #}
                 {% if m.touched_at %}<div class="faint" style="font-size:var(--t-xs);margin-top:4px">crossed
-                  {{ m.touched_day }} at {{ m.touched|price }}</div>{% endif %}
+                  {{ m.touched_day[:-5]|replace(' ', '\u00a0') if m.touched_day.endswith(' ' ~ tags.entry_now[:4])
+                     else m.touched_day }}
+                  at {{ m.touched|price }}</div>{% endif %}
               {% elif m.status == 'past target' %}<span class="chip long">At target</span>
               {% elif m.status == 'no data' %}<span class="chip mute">No data</span>
               {% else %}<span class="chip mute">Running</span>{% endif %}
             </td>
-            <td class="wide" data-label="Close it">
+            <td class="r wide" data-label="Close it">
               {# All of it, or a part when a size was logged. After a split the
                  price can be typed in today's shares, as a broker shows it, or
                  in the shares it was opened with; it is filled in in today's. #}
@@ -190,11 +204,16 @@
                 {% endif %}
                 <label class="sr" for="why{{ t['id'] }}">Reason</label>
                 <select class="field" id="why{{ t['id'] }}" name="reason">
-                  <option value="target">target</option>
-                  <option value="stop">stop</option>
-                  <option value="manual" selected>manual</option>
+                  {% for key, words in why_words.items() %}
+                  <option value="{{ key }}" {{ 'selected' if key == 'manual' }}>{{ words }}</option>
+                  {% endfor %}
                 </select>
                 <button class="btn quiet sm" type="submit">Close</button>
+                {# The boxes' names were for screen readers only: a number, a
+                   faint "all" and a menu said nothing to anyone else. #}
+                <p class="faint" style="flex-basis:100%;margin:0;font-size:var(--t-xs)">{% if sized %}How
+                  many to close (empty is all of it), the{% else %}The{% endif %} price you
+                  got out at, and why.</p>
               </form>
               {% if m.status != 'past stop' %}
               <details style="margin-top:6px;text-align:left">
@@ -215,7 +234,8 @@
                 </form>
                 <p class="faint" style="font-size:var(--t-xs);margin:4px 0 0;max-width:34ch">The
                   stop follows the {{ 'high' if long else 'low' }} since you opened, this far
-                  behind it, and only ever tightens.</p>
+                  behind it, and only ever tightens. ATR is how far the price
+                  usually moves in one bar.</p>
               </details>
               {% endif %}
             </td>
@@ -293,8 +313,8 @@
           <label for="m-qty">Size <span class="faint">optional</span></label>
           <input class="field fig" id="m-qty" name="quantity" type="number" step="any"
                  inputmode="decimal">
-          <div class="hint">Units. Needed for cash P&amp;L, not for R. For a futures
-            contract, its dollars a point: one ES is 50 units.</div>
+          <div class="hint">How many shares or coins. Needed to show money won or
+            lost, not for R. For a futures contract, its dollars a point: one ES is 50.</div>
         </div>
         <div class="setfield">
           <label for="m-interval">Interval</label>
@@ -303,7 +323,7 @@
               <option value="{{ code }}" {{ 'selected' if code == '1d' }}>{{ label }}</option>
             {% endfor %}
           </select>
-          <div class="hint">The bar size its prices are read on.</div>
+          <div class="hint">How long each price bar (candle) is. Daily is one a day.</div>
         </div>
         <div class="setfield">
           <label for="m-trail">Trailing stop <span class="faint">optional</span></label>
@@ -317,7 +337,8 @@
             </select>
           </div>
           <div class="hint">The stop follows the best price since you opened, this
-            far behind it, and only ever tightens. Leave it empty for a fixed stop.</div>
+            far behind it, and only ever tightens. ATR is how far the price usually
+            moves in one bar. Leave it empty for a fixed stop.</div>
         </div>
         <div class="setfield">
           <label for="m-opened">When you entered</label>
@@ -331,7 +352,7 @@
         {{ emotion_field(tags, 'm-emotion') }}
       </div>
       <div style="margin-top:var(--s3)">{{ checklist_field(tags, 'm-check') }}</div>
-      <button class="btn quiet" type="submit" style="margin-top:var(--s3)">Add to journal</button>
+      <button class="btn" type="submit" style="margin-top:var(--s3)">Add to journal</button>
     </form>
   </div>
 </section>
@@ -346,7 +367,7 @@
   <div class="card pad0">
     {% if closed %}
     <div class="tablewrap">
-      <table class="stack">
+      <table class="stack tight">
         <thead><tr>
           <th>Instrument</th><th>Side</th><th class="r">Entry</th>
           <th class="r">Stop</th><th class="r">Exit</th><th>Why</th>
@@ -359,7 +380,8 @@
           {% set rr = ((t['target1'] - t['entry']) / (t['entry'] - t['stop']))
                       if t['target1'] and t['entry'] != t['stop'] else none %}
           {% set from_call = call_of(t) %}
-          <tr id="t{{ t['id'] }}">
+          {# No line under the trade: its review, the row below, is part of it. #}
+          <tr id="t{{ t['id'] }}" style="border-bottom:hidden">
             <td><b>{{ t['symbol'] }}</b>{% if from_call %}
               <div class="faint" style="font-size:var(--t-xs)">from your {{ from_call }} call</div>{% endif %}
               {{ tag_chips(t) }}
@@ -368,13 +390,54 @@
                   {{ tags.followed_labels.get(t['followed_plan'], '')|lower }}.{% endif %}
                   {% if t['lesson'] %}{{ t['lesson'] }}{% endif %}</div>
               {% endif %}
-              <div style="font-size:var(--t-xs)"><a href="{{ url_for('trade_picture', trade_id=t['id']) }}">See the trade</a></div>
-              {# The review: was the plan followed, and what it taught. The
-                 setup and feeling can be set or corrected here too. #}
-              <details style="margin-top:12px">
-                <summary class="faint" style="font-size:var(--t-xs);cursor:pointer">{{ 'Change your review' if t['reviewed_ts'] else 'Review this trade' }}</summary>
+              <div style="font-size:var(--t-xs)"><a class="nowrap" href="{{ url_for('trade_picture', trade_id=t['id']) }}">See the trade</a></div></td>
+            <td data-label="Side"><span class="chip mute">
+              {{ 'Long' if t['direction'] > 0 else 'Short' }}</span></td>
+            <td class="r fig" data-label="Entry">{{ t['entry']|price(t['stop'], p.avg_exit) }}</td>
+            <td class="r fig soft" data-label="Stop">{{ t['stop']|price(t['entry'], p.avg_exit) }}</td>
+            {# Closed in parts: the average exit, with each part beside it. #}
+            <td class="r fig" data-label="Exit">{{ p.avg_exit|price(t['entry'], t['stop']) }}
+              {% if p.parts %}
+              <details class="sans" style="text-align:left">
+                <summary class="faint" style="font-size:var(--t-xs);cursor:pointer">average
+                  of {{ p.exits|length }} exits</summary>
+                <ul class="list" style="font-size:var(--t-xs);margin:4px 0 0">
+                  {% for e in p.exits %}<li>{{ qty(e.quantity) }} at {{ e.price|price }},
+                    {{ why_words.get(e.reason, e.reason)|lower }}, {{ e.ts|day_ny }}</li>{% endfor %}
+                </ul>
+              </details>
+              {% endif %}</td>
+            <td class="soft" data-label="Why">{{ why_words.get(t['exit_reason'], t['exit_reason']) }}</td>
+            {# What the plan aimed for beside what it made: a target hit makes
+               the planned R, a stop hit makes -1. Closed in parts, it is the
+               R of the whole position, each part weighted by its size. #}
+            <td class="r fig {{ 'gain' if (p.r or 0) > 0 else 'loss' if (p.r or 0) < 0 }}" data-label="R">
+              <b>{{ p.r|signed }}</b>
+              {% if rr is not none %}<div class="faint sans" style="font-size:var(--t-xs)">of {{ rr|signed }} planned</div>{% endif %}</td>
+            <td class="r fig {{ 'gain' if (p.pnl or 0) > 0 else 'loss' if (p.pnl or 0) < 0 }}" data-label="Cash">
+              {{ p.pnl|money if p.size is not none else '—' }}</td>
+            <td class="r faint" data-label="Closed">{{ t['ts_closed']|ago }}</td>
+            <td class="r">
+              <form method="post" action="{{ url_for('delete_trade') }}"
+                    onsubmit='return confirm({{ ("Delete this closed " ~ t["symbol"] ~ " trade? Your statistics will change.")|tojson }});'>
+                <input type="hidden" name="trade_id" value="{{ t['id'] }}">
+                <input type="hidden" name="page" value="{{ page }}">
+                <button class="btn quiet sm" type="submit"
+                        aria-label="Delete the {{ t['symbol'] }} trade">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {# The review: was the plan followed, and what it taught. The
+             setup and feeling can be set or corrected here too. A row of its
+             own, across the table: opened inside the trade's first cell, it
+             stretched the row 600 pixels tall, and on a phone it came before
+             the trade's figures. #}
+          <tr style="padding-top:0">
+            <td colspan="10" style="padding-top:0">
+              <details>
+                <summary class="faint" style="font-size:var(--t-xs);cursor:pointer;width:fit-content">{{ 'Change your review' if t['reviewed_ts'] else 'Review this trade' }}</summary>
                 <form method="post" action="{{ url_for('review_trade') }}" class="setgrid"
-                      style="margin-top:var(--s1);grid-template-columns:minmax(0,1fr)">
+                      style="margin-top:var(--s1);max-width:720px">
                   <input type="hidden" name="trade_id" value="{{ t['id'] }}">
                   <input type="hidden" name="page" value="{{ page }}">
                   <div class="setfield">
@@ -395,41 +458,6 @@
                   <div><button class="btn quiet sm" type="submit">Save the review</button></div>
                 </form>
               </details></td>
-            <td data-label="Side"><span class="chip {{ 'long' if t['direction'] > 0 else 'short' }}">
-              {{ 'Long' if t['direction'] > 0 else 'Short' }}</span></td>
-            <td class="r fig" data-label="Entry">{{ t['entry']|price(t['stop'], p.avg_exit) }}</td>
-            <td class="r fig soft" data-label="Stop">{{ t['stop']|price(t['entry'], p.avg_exit) }}</td>
-            {# Closed in parts: the average exit, with each part beside it. #}
-            <td class="r fig" data-label="Exit">{{ p.avg_exit|price(t['entry'], t['stop']) }}
-              {% if p.parts %}
-              <details style="text-align:left">
-                <summary class="faint" style="font-size:var(--t-xs);cursor:pointer">average
-                  of {{ p.exits|length }} exits</summary>
-                <ul class="list" style="font-size:var(--t-xs);margin:4px 0 0">
-                  {% for e in p.exits %}<li>{{ qty(e.quantity) }} at {{ e.price|price }},
-                    {{ e.reason }}, {{ e.ts|day_ny }}</li>{% endfor %}
-                </ul>
-              </details>
-              {% endif %}</td>
-            <td class="soft" data-label="Why">{{ t['exit_reason'] }}</td>
-            {# What the plan aimed for beside what it made: a target hit makes
-               the planned R, a stop hit makes -1. Closed in parts, it is the
-               R of the whole position, each part weighted by its size. #}
-            <td class="r fig {{ 'gain' if (p.r or 0) > 0 else 'loss' if (p.r or 0) < 0 }}" data-label="R">
-              <b>{{ p.r|signed }}</b>
-              {% if rr is not none %}<div class="faint" style="font-size:var(--t-xs)">of {{ rr|signed }} planned</div>{% endif %}</td>
-            <td class="r fig {{ 'gain' if (p.pnl or 0) > 0 else 'loss' if (p.pnl or 0) < 0 }}" data-label="Cash">
-              {{ p.pnl|money if p.size is not none else '—' }}</td>
-            <td class="r faint" data-label="Closed">{{ t['ts_closed']|ago }}</td>
-            <td class="r">
-              <form method="post" action="{{ url_for('delete_trade') }}"
-                    onsubmit='return confirm({{ ("Delete this closed " ~ t["symbol"] ~ " trade? Your statistics will change.")|tojson }});'>
-                <input type="hidden" name="trade_id" value="{{ t['id'] }}">
-                <input type="hidden" name="page" value="{{ page }}">
-                <button class="btn quiet sm" type="submit"
-                        aria-label="Delete the {{ t['symbol'] }} trade">Delete</button>
-              </form>
-            </td>
           </tr>
         {% endfor %}
         </tbody>

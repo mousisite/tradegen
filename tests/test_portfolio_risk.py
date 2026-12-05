@@ -487,7 +487,7 @@ check("a dash is not coloured as a loss",
 breach = " ".join(_re.sub(r"<[^>]+>", " ", html[html.index("Stop breached"):
                                                 html.index("A stop in the journal")]).split())
 check("the red box says the size was not logged, not that it lost -0.00",
-      "stop of 95: size not logged (-2.00R)." in breach
+      "stop of 95.00: size not logged (-2.00R)." in breach
       and "0.00 (" not in breach, breach)
 check("and so does the figure beside it", "0.00 open" not in html)
 holdings = html[html.index("<h2>Holdings</h2>"):]

@@ -292,8 +292,8 @@ try:
 finally:
     engine.research = real_research
 page = text(c.get("/monitor"))
-check("the Monitor page reviews it on the listing's page",
-      'href="/research?symbol=LINK&amp;exact=1">Review</a>' in page)
+check("the Monitor page reviews it on the listing's page, from its symbol",
+      'href="/research?symbol=LINK&amp;exact=1"><b>LINK</b></a>' in page)
 
 # ---------------------------------------------------------------------------
 head("A WATCHLIST ENTRY SAVED FOR THE LISTING STAYS THE LISTING")

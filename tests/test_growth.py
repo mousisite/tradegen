@@ -476,8 +476,10 @@ try:
     public.record_call(conn, call("AAPL", "BUY", 80.0, 1.0))
     public.record_call(conn, call("MSFT", "BUY", 300.0, 3.0))
     page = c.get("/record").data.decode("utf-8", "replace")
+    words = " ".join(re.sub(r"<[^>]+>", "", page).split())
     check("while waiting, it says how many calls it is holding",
-          "5 calls written down since 5 Jan 2026" in page)
+          "5 calls written down since 5 Jan 2026" in words)
+    check("and its date is kept on one line", '<span class="nowrap">5 Jan 2026</span>' in page)
     # It opens to search when the first few settle, weeks before any is scored.
     check("with a description of its own, not the front page's",
           "None is scored yet. Not financial advice." in re.search(
@@ -935,8 +937,8 @@ try:
     check("the Monitor page has one name", "<b>Monitor</b>" in page and "<b>Alerts</b>" not in page)
     check("and nothing promises to tell anyone anything", "get told" not in page)
     check("how it is tested, and how its calls turned out, are one tap away",
-          'href="/backtests#how-we-tested">how the strategies are tested' in page
-          and 'href="/record">how past calls turned out' in page)
+          'href="/backtests#how-we-tested">How the strategies are tested' in page
+          and 'href="/record">How past calls turned out' in page)
     check("every page has a skip link and one main landmark",
           page.count('<main id="main">') == 1 and 'href="#main">Skip to content' in page)
     page = c.get("/signin").data.decode("utf-8", "replace")

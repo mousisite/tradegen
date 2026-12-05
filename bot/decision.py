@@ -459,14 +459,15 @@ def decide(ctx: Context, bars: Bars, signals: List[Signal], composite: float,
     if abs(conviction) < float(cfg["min_conviction"]) and not edge:
         return Plan(
             action="AVOID", direction=0,
-            headline="No setup. Conviction %.3f is below the %.3f threshold." % (
-                abs(conviction), cfg["min_conviction"]),
+            # Plain words beside the big Avoid; the conviction figure is in
+            # the signals table further down, with its own "?".
+            headline="Nothing to do right now. The signals are too weak or too mixed to trade on.",
             conviction=conviction,
             edge_verdict="Signals are mixed. Sitting out is the correct trade.",
             avoid_reason="no_signal",
             risks=risks,
-            confirmations=["Re-run when price breaks the session range or a "
-                           "catalyst lands."],
+            confirmations=["Look again once the price moves past today's high or "
+                           "low, or big news comes out."],
             **odds())
 
     # --- gate 2: shorts disabled ------------------------------------------
@@ -475,7 +476,7 @@ def decide(ctx: Context, bars: Bars, signals: List[Signal], composite: float,
         where = format_price(support.price) if support else format_price(price - 2 * atr_value)
         return Plan(
             action="AVOID", direction=0,
-            headline="Bearish lean, and shorting is disabled. Do not buy here.",
+            headline="Do not buy here. The signals lean toward a fall.",
             conviction=conviction,
             edge_verdict=("Evidence points down. A long entry would be fighting it."
                           + (" The odds shown are for a bet on the price falling, the "
@@ -485,9 +486,9 @@ def decide(ctx: Context, bars: Bars, signals: List[Signal], composite: float,
             invalidation="Reconsider a long only if price reclaims %s and "
                          "holds it on a closing basis." % fp(ctx.vwap[i] if np.isfinite(ctx.vwap[i]) else price),
             risks=risks,
-            confirmations=["Watch %s for a bounce and a reclaim of the %s before "
-                           "any long is worth considering."
-                           % (where, vwap_label(ctx))],
+            confirmations=["Think about buying only after the price bounces near %s "
+                           "and climbs back above its %s, an average price weighted "
+                           "by volume." % (where, vwap_label(ctx))],
             **odds())
 
     # --- construct the trade ---------------------------------------------
@@ -694,7 +695,7 @@ def decide(ctx: Context, bars: Bars, signals: List[Signal], composite: float,
                             "full period, which suggests the edge is decaying.")
 
     if action == "AVOID":
-        headline = "Stand aside. The measured record for this setup is negative."
+        headline = "Stand aside. In tests on past prices, setups like this one did not make money here."
     elif action == "BUY":
         headline = "Buy now near %s." % fp(entry)
     elif action == "SHORT":
@@ -702,7 +703,7 @@ def decide(ctx: Context, bars: Bars, signals: List[Signal], composite: float,
     elif direction > 0:
         headline = "Wait. Buy only if price reaches %s." % fp(entry)
     else:
-        headline = "Wait. Short only if price reaches %s." % fp(entry)
+        headline = "Wait. Sell short only if price reaches %s." % fp(entry)
 
     confirmations.extend([
         "Volume on the entry bar at or above 1.2x the 20-bar average.",

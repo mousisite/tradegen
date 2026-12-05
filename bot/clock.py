@@ -68,7 +68,7 @@ WINDOW_LABELS = {
     "open_drive": "9:30 to 9:50",
     "macro": "9:50 to 10:10",
     "late_morning": "10:10 to 10:30",
-    "after_cutoff": "after 10:30",
+    "after_cutoff": "After 10:30",
 }
 
 # The Setup lab groups trades by when they were entered, over the whole day.
