@@ -281,7 +281,7 @@ s = liquidity.series(b)
 took = [e for e in liquidity.events(b, s) if e["kind"] == "take" and e["i"] == 90]
 check("a bar closing above the low it is said to have taken closed back above it",
       took and s["lq_take_lvl"][90] == 100.0 and s["lq_take_back"][90] == 0
-      and took[0]["words"].endswith("closed back above it at 100.5."), took)
+      and took[0]["words"].endswith("closed back above it at 100.50."), took)
 
 # ---------------------------------------------------------------------------
 head("EVERY KEY, WITH ITS TYPE")

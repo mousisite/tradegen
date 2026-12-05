@@ -876,7 +876,8 @@ TABS = ["Analyse", "Find", "Journal", "Monitor", "More"]
 # example account, where it has one), or the free account (in a browser and
 # in the app). "-" for the page that stands alone, with no tab bar at all.
 PAGES = [
-    ("/", "all", "Analyse"),
+    ("/", "member", "Analyse"),
+    ("/", "visitor", None),               # the front page, which no tab is
     ("/analyse?symbol=NVDA&interval=1d", "all", "Analyse"),
     ("/research?symbol=NVDA&interval=1d", "all", "Analyse"),
     ("/ideas", "all", "Find"),
@@ -912,7 +913,8 @@ PAGES = [
     ("/offline", "all", "-"),
     ("/no-such-page", "all", None),
     ("/analyse?symbol=BOOM&interval=1d", "member", None),    # the error page
-    ("/analyse?symbol=ZZZZ&interval=1d", "visitor", None),   # what the example refuses
+    # What the example refuses: the visitor never left Analyse, so it stays lit.
+    ("/analyse?symbol=ZZZZ&interval=1d", "visitor", "Analyse"),
 ]
 
 # The app's half of signing in inside the app: Capacitor saying it is the

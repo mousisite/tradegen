@@ -148,7 +148,11 @@ def format_price(value, currency: str = "", beside=()) -> str:
     out = "{:,.{d}f}".format(v, d=digits)
 
     if "." in out:
-        out = out.rstrip("0").rstrip(".")
+        # Never fewer than two decimals, so a column of prices lines up and
+        # 450 reads 450.00, as the words beside it say it. Past those two, a
+        # zero at the end says nothing and goes.
+        cut = out.index(".") + 3
+        out = out[:cut] + out[cut:].rstrip("0")
     return ("%s %s" % (currency, out)).strip() if currency else out
 
 

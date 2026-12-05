@@ -27,8 +27,10 @@
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">{% if frozen %}Shared from Orenth · {{ snap.at|day }}{% elif old %}Last checked on {{ snap.at|day }}{% else %}Checked through the day{% if snap %} · updated {{ snap.at|ago }}{% endif %}{% endif %}</span>
-  <h1>{{ label }}: buy, wait or avoid?</h1>
+  {# The question kept whole: with balance, a short name pulled "buy," up onto
+     its line on a phone, and a longer one dropped its ticker to the next. #}
+  <h1 style="text-wrap:pretty">{{ label }}: <span class="nowrap">buy, wait or avoid?</span></h1>
+  <p class="meta">{% if frozen %}Shared from Orenth · {{ snap.at|day }}{% elif old %}Last checked on {{ snap.at|day }}{% else %}Checked through the day{% if snap %} · updated {{ snap.at|ago }}{% endif %}{% endif %}</p>
 </div>
 
 {% if not snap %}
@@ -40,13 +42,13 @@
 {% else %}
   {% set a = snap.action %}
   <div class="call {{ 'buy' if a == 'BUY' else 'sell' if a == 'SHORT'
-                      else 'wait' if a == 'WAIT' else 'skip' }}">
+                      else 'wait' if a == 'WAIT'
+                      else 'skip fall' if snap.fall else 'skip' }}">
     <span class="word">{{ a|capitalize }}</span>
     <span class="line">{{ snap.headline }}</span>
   </div>
 
   <div class="plainbox">
-    <span class="eyebrow">How sure is it?</span>
     <p class="lead">{{ counts(snap) }}</p>
     {% if snap.sure %}<p class="prose">{{ snap.sure }}</p>{% endif %}
     {% if snap.points %}
@@ -71,10 +73,12 @@
 {% if tested|length >= 6 %}
 <section style="margin-top:var(--s4)">
   <div class="sechead"><h2>Which strategies worked on {{ short(symbol) }}'s past prices</h2>
-    <a class="tail" href="{{ url_for('backtests') }}">all strategies &rarr;</a></div>
+    <a class="tail" href="{{ url_for('backtests') }}">all strategies<span class="arr" aria-hidden="true"></span></a></div>
   <p class="prose">Each one back-tested on {{ short(symbol) }}'s own daily
-    prices, after trading costs. The &plusmn; is each result's margin of error:
-    a result inside it cannot be told apart from luck.</p>
+    prices, after trading costs. Kept is in R, what a trade risked from its
+    entry to its stop: +0.10R means it kept 10 cents for every dollar risked,
+    on average. The &plusmn; is each result's margin of error: a result inside
+    it cannot be told apart from luck.</p>
   {% for title, part in [("Did best", tested[:3]), ("Did worst", tested[-3:]|reverse)] %}
     <span class="eyebrow" style="display:block;margin-top:var(--s2)">{{ title }}</span>
     <ul class="list">
@@ -82,7 +86,7 @@
         <li><a href="{{ url_for('backtest_page', name=strategy_slug(t.strategy)) }}">{{ label_of(t.strategy) }}</a>:
           worked {{ t.wins }} of {{ t.n }} times, kept
           <span class="fig{% if t.verdict == 1 %} gain{% elif t.verdict == -1 %} loss{% elif t.verdict is none %}{{ ' gain' if t.kept|round(2) > 0 else ' loss' if t.kept|round(2) < 0 }}{% endif %}">{{ t.kept|signed(2) }}R</span> a trade{% if t.se is not none %}
-          <span class="faint">&plusmn;&thinsp;{{ '%.2f'|format(2 * t.se) }}R{% if t.verdict == 0 %}, within its margin{% endif %}</span>{% endif %}</li>
+          <span class="faint"><span class="fig">&plusmn;&thinsp;{{ '%.2f'|format(2 * t.se) }}R</span>{% if t.verdict == 0 %}, within its margin{% endif %}</span>{% endif %}</li>
       {% endfor %}
     </ul>
   {% endfor %}
@@ -92,7 +96,7 @@
 {% if history and (history.latest or history.on_record) %}
 <section style="margin-top:var(--s4)">
   <div class="sechead"><h2>Past calls on {{ short(symbol) }}</h2>
-    <a class="tail" href="{{ url_for('record') }}">the whole record &rarr;</a></div>
+    <a class="tail" href="{{ url_for('record') }}">the whole record<span class="arr" aria-hidden="true"></span></a></div>
   {% if history.on_record %}{% set o = history.on_record %}
     <p class="prose">The call on record for {{ o.session_at|day }} is
       <b>{{ o.action }}</b> at {{ '$' if not snap or snap.currency == 'USD' }}{{ o.price|price }},
@@ -119,7 +123,7 @@
 
 {% if frozen and today_url %}
   <p class="prose" style="margin-top:var(--s3)">
-    <a href="{{ today_url }}">See today's check for {{ short(symbol) }} &rarr;</a></p>
+    <a href="{{ today_url }}">See today's check for {{ short(symbol) }}<span class="arr" aria-hidden="true"></span></a></p>
 {% endif %}
 
 <section class="card closing" style="margin-top:var(--s4)">
@@ -138,7 +142,7 @@
 {% if others %}
 <section>
   <div class="sechead"><h2>Other popular checks</h2>
-    <a class="tail" href="{{ url_for('stocks_index') }}">all of them &rarr;</a></div>
+    <a class="tail" href="{{ url_for('stocks_index') }}">all of them<span class="arr" aria-hidden="true"></span></a></div>
   <ul class="verdicts">
     {% for v in others %}
       {% include "_verdict_row.html" %}

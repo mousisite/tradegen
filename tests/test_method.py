@@ -1171,8 +1171,8 @@ grew = risk_of(make_bars(np.linspace(100.0, 150.0, 60)))
 check("and a price that only rose has none", grew.max_drawdown == 0.0, grew.max_drawdown)
 
 
-check("the period is said in words", grew.period == "60 daily bars"
-      and risk_of(make_bars(np.linspace(100.0, 150.0, 1250))).period == "1,250 daily bars",
+check("the period is said in words", grew.period == "60 trading days"
+      and risk_of(make_bars(np.linspace(100.0, 150.0, 1250))).period == "1,250 trading days",
       grew.period)
 
 
@@ -1945,7 +1945,7 @@ page = drawn(engine.Research(symbol="TEST", price=100.0, fundamentals=lone,
 check("one model is called one model",
       "from one model" in page and "Modelled value" in page and "Midpoint" not in page
       and "single agreement" not in page)
-check("the key figures are there once each", page.count("<td>Market capitalisation</td>") == 1
+check("the key figures are there once each", page.count("<td>Market capitalisation<") == 1
       and "The business" in page)
 for mid, low, high, said in ((17.346, 15.2, 1234567.8, ("17.35", "15.20–1,234,567.80")),
                              (0.0041, 0.0032, 0.0051, ("0.0041", "0.0032–0.0051"))):

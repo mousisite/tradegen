@@ -374,7 +374,8 @@ def piotroski(history: Dict, sector: str = "") -> Score:
     out.measured = len(known)
     out.year = year
     out.reliable = len(known) == 9
-    scored = "%d of %d" % (passed, len(known))
+    # Non-breaking spaces: on a phone the score broke as "(4" over "of 9).".
+    scored = "%d\u00a0of\u00a0%d" % (passed, len(known))
     if not out.reliable:
         out.scale = "0 to %d, the tests that could be measured" % len(known)
     out.scale += "; " + _years_compared(year, prior)
@@ -382,7 +383,9 @@ def piotroski(history: Dict, sector: str = "") -> Score:
     # Judged on the share of the tests that could be measured: three passed
     # of six is not three of nine. With all nine the steps are 8, 6 and 4.
     share = passed * 9 / len(known)
-    if share >= 8:
+    if passed == len(known):
+        out.verdict = "Strong and improving on every measure (%s)." % scored
+    elif share >= 8:
         out.verdict = "Strong and improving on almost every measure (%s)." % scored
     elif share >= 6:
         out.verdict = "Solid. More improved than deteriorated (%s)." % scored

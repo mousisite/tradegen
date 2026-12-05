@@ -52,7 +52,8 @@ METHOD = (
     "Trading costs come off every trade. A cost is counted against the trade's "
     "risk, so the same cost takes more off a trade whose stop is close, and can take "
     "more than the whole risk. “Before costs” is the same trades with "
-    "nothing taken off. Hit rate is the share of trades that kept money after costs.",
+    "nothing taken off. “Ended ahead” is the share of trades that kept money after "
+    "costs.",
     "Each trade is set beside random trades: five bars from other days at the same "
     "half hour of New York time, on the same side, with a stop and target the same "
     "size against the usual bar's range then, and the same exits and costs. A setup "
@@ -732,18 +733,28 @@ def example_view(ex: Optional[Dict], symbol: str, interval: str, name: str) -> O
         return None
     if not (0 <= entry_i < len(t) and 0 <= exit_i < len(t)):
         return None
-    levels = {"Entry": entry, "Stop": stop, "Target": target}
-    wide = charts.trade_chart(t, o, h, l, c, (), levels, day_label=clock.label_ny, width=720,
-                              height=300, bars=len(t), interval=interval)
+    # The trade's own bars shaded and its entry ringed: unmarked, it was one
+    # candle among the session's, with the stop drawn across all of them.
+    shown = dict(levels={"Entry": entry, "Stop": stop, "Target": target},
+                 day_label=clock.label_ny, interval=interval,
+                 marks=[(t[entry_i], entry, direction, "Entry")],
+                 bands=[(t[entry_i], t[exit_i] + clock.interval_seconds(interval), "The trade")])
+
+    def draw(before, after, **size):
+        """The bars from `before` ahead of the entry to `after` past the exit."""
+        a, b = max(0, entry_i - before), exit_i + after
+        return charts.trade_chart(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], bars=b - a,
+                                  **size, **shown)
+
+    wide = draw(len(t), len(t), width=900, height=300)
     if not wide:
         return None
-    # A phone gets the trade itself, drawn for its width: shrunk to fit, the
-    # wide drawing's labels are a few pixels tall.
-    a, b = max(0, entry_i - 15), exit_i + 7
-    narrow = charts.trade_chart(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], (), levels,
-                                day_label=clock.label_ny, width=340, height=260,
-                                bars=b - a, interval=interval)
-    return {"wide": wide, "narrow": narrow or wide, "symbol": symbol, "name": symbol_name(symbol),
+    # A tablet and a phone get fewer bars round the trade, drawn for their
+    # width: shrunk to fit, the wide drawing's labels are a few pixels tall.
+    mid = draw(30, 12, width=620, height=260)
+    narrow = draw(15, 7, width=300, height=260)
+    return {"wide": wide, "mid": mid or wide, "narrow": narrow or wide,
+            "symbol": symbol, "name": symbol_name(symbol),
             "setup": setups.setup(name).label if name in setups.BY_NAME else name,
             "interval_words": interval_words(interval),
             "side": "buy" if direction == 1 else "short",
@@ -1027,8 +1038,8 @@ def practice_chart(item: Dict, reveal: bool) -> Dict[str, str]:
     series = [item[key][:end] for key in ("t", "o", "h", "l", "c")]
     drawn = dict(levels={"Cut": item["c"][item["cut"]]}, day_label=clock.label_ny,
                  interval=item["interval"])
-    wide = charts.trade_chart(*series, width=720, height=300, bars=end, **drawn)
-    narrow = charts.trade_chart(*series, width=340, height=260,
+    wide = charts.trade_chart(*series, width=900, height=300, bars=end, **drawn)
+    narrow = charts.trade_chart(*series, width=300, height=260,
                                 bars=PRACTICE_NARROW + (PRACTICE_AHEAD if reveal else 0),
                                 **drawn)
     return {"wide": wide, "narrow": narrow or wide}

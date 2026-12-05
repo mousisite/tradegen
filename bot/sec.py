@@ -657,6 +657,11 @@ def recent_material(symbol: str, limit: int = 12) -> List[Filing]:
     return filings(symbol, forms=MATERIAL_FORMS, limit=limit)
 
 
+# The rows of the filed-figures table on the research page.
+SHOWN = ("revenue", "gross_profit", "operating_income", "net_income",
+         "operating_cashflow", "equity", "eps_diluted")
+
+
 def financial_history(symbol: str, years: int = 6) -> Dict:
     """A tidy multi-year table of filed figures, with growth and margins.
 
@@ -754,7 +759,13 @@ def financial_history(symbol: str, years: int = 6) -> Dict:
     currencies = facts.currencies(money_concepts)
     currency = sorted(currencies)[0] if len(currencies) == 1 else ""
 
-    grown = ("revenue", "net_income", "operating_income", "equity")
+    # Growth for every row of the table but one: filed EPS is not restated for
+    # a later stock split (NVIDIA's goes 6.63, then 1.13), so it has none.
+    grown = tuple(c for c in SHOWN if c != "eps_diluted")
+    # The years the research page's table has a figure in: every figure read
+    # above feeds the scores, and one a company stopped filing reaches back
+    # years before anything the table shows.
+    shown_years = sorted({r["fy"] for c in SHOWN for r in table.get(c, []) if r["fy"]})
     return {
         "available": True,
         "entity": facts.entity,
@@ -763,6 +774,7 @@ def financial_history(symbol: str, years: int = 6) -> Dict:
         "currencies": sorted(currencies),
         "mixed_currency": len(currencies) > 1,
         "years": years_seen,
+        "shown_years": shown_years,
         "table": table,
         "derived": derived,
         "cagr": {c: facts.cagr(c, 5) for c in grown},

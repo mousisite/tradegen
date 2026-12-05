@@ -1,72 +1,73 @@
-/* Stock Bot — warm editorial
+/* Orenth: black
+
+ * Direction: a black stage, white words, grey for whatever waits its turn,
+ * and colour only where it means money. The look follows spline.design, as
+ * the owner chose: a black ground, near-black cards on hairline borders, pill
+ * buttons, one sans (Geist) for words and its mono (Geist Mono) for every
+ * figure and every small label. Black only, by the owner's decision of
+ * 2026-12-04: there is no light theme, and nothing here follows the phone's
+ * appearance setting.
  *
- * Direction: the calm, paper-like warmth of Claude's own interface, applied to
- * a trading tool. Almost every trading product is a cold dark terminal, so a
- * warm one is a real differentiator rather than a copy.
+ * Colour is kept for meaning. Gains are green, losses red, a wait amber, and
+ * nothing decorative competes with them, so a BUY is the brightest thing on
+ * its page. White is the accent: the primary button is a white pill with a
+ * black label, and a link is white, underlined inside a sentence so it is
+ * found by more than its colour.
  *
- * Tokens follow the Claude warm-editorial system (cream #f4f3ee ground,
- * terracotta accent, serif display over humanist sans, flat surfaces, depth
- * from surface shifts and hairlines rather than shadows).
- *
- * Every token below was contrast-solved rather than pasted. The published
- * values are tuned for large display type and fail AA as small text on cream:
- * muted grey lands at 3.34:1 and terracotta at 3.51:1. Each was walked down
- * its own lightness ramp until it cleared 4.5:1, so the palette keeps its
- * character and still reads. Interactive borders clear 3:1 per WCAG 1.4.11.
- *
- * The ratios in the comments are WCAG contrast on paper, then on the tinted
- * wash the colour also sits on: a chip, the active nav item, the plain-words
- * box. Solving against the lighter card surface alone left several of those
- * short of 4.5:1. Surface always scores higher than paper.
- *
- * Semantic colours are warm on purpose. A neon green on cream would look
- * wrong, so gains are olive and losses are rust: they belong to this palette
- * instead of being borrowed from a dark terminal.
+ * Every text colour clears WCAG AA (4.5:1) on every ground it is set on: the
+ * page, a card, a well, and the tinted wash of its own colour. The figures in
+ * the comments are contrast on the page, then the lowest of the others.
+ * Borders of controls clear 3:1 (WCAG 1.4.11).
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* Ground and surfaces. Cards lift by being lighter than the page, not by
-     casting a shadow. */
-  --paper:       #f4f3ee;
-  --surface:     #faf9f5;
-  --sunken:      #eeede6;
+  /* Ground and surfaces. A card lifts by a few steps of grey and a hairline,
+     never by a shadow. --sunken is the well inside a card (a hovered row,
+     the words a "?" opens, a meter's track): lighter than the card, since
+     nothing is darker than the page. */
+  --paper:       #000000;
+  --surface:     #0b0b0b;
+  --sunken:      #161616;
 
-  /* Ink — AA on every ground in the palette */
-  --ink:         #191817;   /* 15.96 on paper, 14.92 on accent-wash */
-  --ink-2:       #5a554e;   /*  6.65, 6.21 */
-  --ink-3:       #6e6960;   /*  4.91, 4.59 */
+  /* Ink: white for what to read first, two greys for what waits. */
+  --ink:         #f2f2f2;   /* 18.76, 15.07 */
+  --ink-2:       #a8a8a8;   /*  8.83,  7.09 */
+  --ink-3:       #8c8c8c;   /*  6.25,  5.02 */
 
-  /* Lines. Hairlines are decorative; strong is for controls, at 3:1. */
-  --hairline:    #e3dfd4;
-  --rule:        #d8d3c8;
-  --line-strong: #998b6e;
+  /* Lines. Hairlines and rules are decorative; strong is for controls. */
+  --hairline:    #1d1d1d;
+  --rule:        #2e2e2e;
+  --line-strong: #6b6b6b;   /*  3.94,  3.40 */
 
-  /* One accent. Terracotta never competes with itself. */
-  --accent:      #c96442;   /* large display and decorative use */
-  --accent-text: #aa4f30;   /*  4.88, 4.57 on accent-wash — small text and links */
-  --accent-btn:  #bc5736;   /*  4.61 with a white label */
-  --accent-wash: #f6e9e2;
+  /* White is the accent. The primary button is a white pill whose label is
+     black; --accent-wash is the lifted grey of a selected item. */
+  --accent:      #ffffff;
+  --accent-text: #ffffff;
+  --accent-btn:  #ededed;
+  --accent-ink:  #000000;   /* 17.94 on the button */
+  --accent-wash: #1b1b1b;
 
-  /* Semantics, warm. Second figure: on the colour's own wash. */
-  --gain:        #616f37;   /*  4.93, 4.70 */
-  --loss:        #a53e2a;   /*  5.69, 5.26 */
-  --hold:        #916029;   /*  4.84, 4.59 */
-  --gain-wash:   #edefe2;
-  --loss-wash:   #f7e7e2;
-  --hold-wash:   #f6ecdd;
+  /* Semantics: the only colour on the page. Second figure: the lowest of the
+     other grounds, its own wash included. */
+  --gain:        #1cc294;   /*  9.19,  7.38 */
+  --loss:        #ff6161;   /*  7.13,  5.73 */
+  --hold:        #ffb259;   /* 11.76,  9.45 */
+  --gain-wash:   #061d16;
+  --loss-wash:   #260f0f;
+  --hold-wash:   #261b0d;
 
-  --focus:       #aa4f30;
-  /* What a phone flashes behind a tapped link or button: the accent, faint,
-     instead of the browser's own grey-blue. */
-  --tap:         rgba(201, 100, 66, .14);
-  --shade:       rgba(25, 24, 23, .13);
+  --focus:       #ffffff;
+  /* What a phone flashes behind a tapped link or button. */
+  --tap:         rgba(255, 255, 255, .12);
+  /* The edge of a table with more past it: a faint light, since nothing on a
+     black page can be shaded darker. */
+  --shade:       rgba(255, 255, 255, .12);
 
-  /* Type: serif display, humanist sans body, mono for every figure. */
-  --serif: 'Source Serif 4', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
-  --sans:  'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, sans-serif;
-  --mono:  'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+  /* Type: one sans for words, its mono for every figure and label. */
+  --sans:  'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --mono:  'Geist Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
 
   /* 1.25 modular scale */
   --t-xs:   13px;
@@ -80,48 +81,33 @@
   /* 8px baseline rhythm */
   --s1: 8px;  --s2: 16px;  --s3: 24px;  --s4: 32px;  --s5: 48px;  --s6: 64px;
 
-  --r-sm: 6px;   /* buttons, inputs */
-  --r-md: 8px;   /* cards */
+  --r-sm: 12px;   /* fields, notes, small boxes */
+  --r-md: 16px;   /* cards */
+  --r-pill: 999px;   /* buttons, chips, the nav */
   --shell: 1180px;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E");
 }
 
-/* Warm dark. Same palette inverted deliberately, not naively: the ground
-   becomes the ink colour and every accent is lifted so it still reads.
-   Here the card surface is lighter than the page, so the second figure is
-   the lowest of surface and the wash the colour sits on. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --paper:       #191817;
-    --surface:     #22201e;
-    --sunken:      #141312;
-    --ink:         #f4f3ee;   /* 15.96 on paper, 13.34 on accent-wash */
-    --ink-2:       #a8a199;   /*  6.94, 5.81 */
-    --ink-3:       #938e85;   /*  5.44, 4.55 on accent-wash */
-    --hairline:    #302d2a;
-    --rule:        #3a3733;
-    --line-strong: #706a63;
-    --accent:      #e89268;
-    --accent-text: #e89268;   /*  7.38, 6.17 */
-    /* Not lifted like the other accents: a button carries a white label, and
-       white on the lighter #c96442 is 3.90:1. */
-    --accent-btn:  #bc5736;   /*  4.61 with a white label */
-    --accent-wash: #2e2622;
-    --gain:        #9aad63;   /*  7.20, 6.11 */
-    --loss:        #e0715a;   /*  5.64, 4.97 */
-    --hold:        #dda85e;   /*  8.31, 7.08 */
-    --gain-wash:   #24281c;
-    --loss-wash:   #2f201d;
-    --hold-wash:   #2d2519;
-    --focus:       #e89268;
-    --tap:         rgba(232, 146, 104, .2);
-    --shade:       rgba(0, 0, 0, .6);
+/* Paper is white whatever the screen is. A printed page takes dark ink on
+   it, with the semantic colours darkened to read there too. */
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #ffffff; --surface: #ffffff; --sunken: #f2f2f2;
+    --ink: #000000; --ink-2: #333333; --ink-3: #555555;
+    --hairline: #dddddd; --rule: #cccccc; --line-strong: #888888;
+    --accent: #000000; --accent-text: #000000; --accent-wash: #f2f2f2;
+    --gain: #0a7a5a; --loss: #b3261e; --hold: #8a5a00;
+    --gain-wash: #ffffff; --loss-wash: #ffffff; --hold-wash: #ffffff;
   }
 }
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: var(--tap); }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: var(--tap);
+       background: var(--paper); scrollbar-color: var(--rule) var(--paper); }
+::selection { background: var(--ink); color: var(--paper); }
+input, textarea { caret-color: var(--ink); }
 
 /* Two quick taps on a control are two taps, not a double-tap zoom, and no
    tap waits to find out which it was. Pinch zoom is untouched. */
@@ -141,13 +127,29 @@ body {
   overflow-wrap: break-word;
 }
 
-a { color: var(--accent-text); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 2px; }
+a { color: var(--accent-text); text-decoration: none;
+    text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration: underline; }
+/* A link inside a sentence is white among grey words and underlined, so
+   it is found by more than its colour (WCAG 1.4.1). */
+:is(.prose, .fine, .legal, ul.list, .notice, .lede, .pagehead p, .say,
+    .plainbox, .codesaid, .saved, .cite, .learn-source) a:not([class]) {
+  text-decoration: underline; text-decoration-color: var(--line-strong);
+}
+:is(.prose, .fine, .legal, ul.list, .notice, .lede, .pagehead p, .say,
+    .plainbox, .codesaid, .saved, .cite, .learn-source) a:not([class]):hover {
+  text-decoration-color: currentColor;
+}
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 
-h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0;
-             letter-spacing: -.015em; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--sans); font-weight: 600; margin: 0;
+             line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
+/* No word left alone on the last line of a sentence: in a paragraph, a
+   list's point, a field's name or hint, or what a heading notes beside it.
+   Not in a table's cell, where "52-week high" broke after its hyphen. */
+p, li, .sechead .tail, .setfield label, .setfield .hint { text-wrap: pretty; }
+h1 { letter-spacing: -.035em; }
 
 /* ---------- figures ---------- */
 
@@ -157,25 +159,31 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-  letter-spacing: -.02em;
+  letter-spacing: -.01em;
 }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }
+.hold { color: var(--hold); }
+/* Keeps a short run of words (a date, a pair of links) on one line. */
+.nowrap { white-space: nowrap; }
+/* Words sitting under a figure, in a figure's cell, keep the word font. */
+.sans { font-family: var(--sans); }
 .soft { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
 
+/* A small label, in the mono and in capitals: the name of what follows,
+   never a second headline. */
 .eyebrow {
-  font-size: var(--t-xs); font-weight: 500; letter-spacing: .08em;
+  font: 500 12px/1.5 var(--mono); letter-spacing: .06em;
   text-transform: uppercase; color: var(--ink-3);
 }
-h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label */
 
 /* ---------- shell ---------- */
 
 .topbar {
   position: sticky; top: 0; z-index: 40;
   background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--hairline);
 }
 .topbar .inner {
   max-width: var(--shell); margin: 0 auto;
@@ -183,24 +191,26 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
   display: flex; align-items: center; gap: var(--s3);
 }
 .wordmark {
-  font-family: var(--serif); font-size: var(--t-md); font-weight: 500;
-  letter-spacing: -.02em; color: var(--ink); display: flex; align-items: center; gap: 9px;
+  font-family: var(--sans); font-size: var(--t-md); font-weight: 600;
+  letter-spacing: -.03em; color: var(--ink); display: flex; align-items: center; gap: 9px;
 }
 .wordmark:hover { text-decoration: none; }
 .wordmark .glyph { color: var(--ink); display: flex; }
 
 .nav { display: flex; gap: 2px; margin-left: auto; }
 .nav a {
-  padding: 7px 13px; border-radius: var(--r-sm);
+  padding: 7px 14px; border-radius: var(--r-pill);
   font-size: var(--t-sm); font-weight: 500; color: var(--ink-2);
-  transition: background-color .18s ease, color .18s ease;
+  transition: background-color .18s ease-out, color .18s ease-out;
 }
 .nav a:hover { background: var(--sunken); color: var(--ink); text-decoration: none; }
-.nav a[aria-current="page"] { background: var(--accent-wash); color: var(--accent-text); }
+.nav a[aria-current="page"] { background: var(--accent-wash); color: var(--ink); }
 
 .tools { display: flex; align-items: center; gap: 6px; }
+/* Sign in, on the sign-in pages, is the page you are on, as a nav link is. */
+.tools .btn.quiet[aria-current="page"] { background: var(--accent-wash); }
 .me { display: inline-flex; align-items: center; padding: 5px 7px;
-      border-radius: var(--r-sm); }
+      border-radius: var(--r-pill); }
 .me:hover { background: var(--sunken); text-decoration: none; }
 
 /* The banner on every page of the example account. */
@@ -212,40 +222,105 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 }
 
 /* The front page. */
-.hero { text-align: center; padding: var(--s4) 0 var(--s3); }
+.hero { text-align: center; padding: var(--s5) 0 var(--s4); }
 .hero .mark { color: var(--ink); display: flex; justify-content: center;
               margin-bottom: var(--s2); }
-.hero h1 { font-size: var(--t-2xl); line-height: 1.08; letter-spacing: -.02em; }
-.hero h1 em { font-style: normal; color: var(--accent); }
-.hero .lede { max-width: 32rem; margin: var(--s2) auto var(--s3);
-              color: var(--ink-2); font-size: var(--t-base); line-height: 1.6; }
+/* On a phone the header already carries the mark, and the real latest call
+   moves up into the first screen. */
+@media (max-width: 760px) {
+  .hero { padding-top: var(--s3); }
+  .hero .mark { display: none; }
+}
+/* The one large thing on the page: set big and tight, with its stressed
+   word in a heavier weight rather than a colour. */
+.hero h1 { font-size: clamp(var(--t-2xl), 6vw, 64px); line-height: 1.02;
+           letter-spacing: -.04em; font-weight: 500; }
+.hero h1 em { font-style: normal; font-weight: 700; }
+/* Centred, so its lines are evened out: on a narrow phone "or Avoid." sat
+   alone under the rest. */
+.hero .lede { max-width: 32rem; margin: var(--s3) auto var(--s4);
+              color: var(--ink-2); font-size: var(--t-base); line-height: 1.6;
+              text-wrap: balance; }
 .hero .cta, .cta-stack { display: flex; gap: var(--s1); justify-content: center;
                          flex-wrap: wrap; }
+/* On a phone a pair of pills stacks at one width, not each at its own. */
+@media (max-width: 760px) {
+  .hero .cta, .cta-stack { flex-direction: column; align-items: stretch;
+                           max-width: 320px; margin-inline: auto; }
+}
 .card.example { display: flex; flex-direction: column; gap: 8px; color: var(--ink);
                 max-width: 40rem; margin: 0 auto var(--s4); }
-.card.example:hover { border-color: var(--accent); text-decoration: none; }
-.card.example .lead { margin: 0; }
+/* A whole card that is a link answers the pointer at its edge. */
+a.card { transition: border-color .18s ease-out; }
+a.card:hover { border-color: var(--line-strong); text-decoration: none; }
+/* The call speaks first, in the lead's size: a span, so p.lead never
+   reached it, and it sat at the size of its own small print. */
+.card.example .lead { margin: 0; font-size: var(--t-md); font-weight: 500;
+                      letter-spacing: -.02em; line-height: 1.35; }
+@media (max-width: 760px) { .card.example .lead { font-size: var(--t-base); } }
 .card.example .prose { margin: 0; }
+/* A price inside a sentence keeps the sentence's letters: in the mono its
+   point took a whole letter's width. */
+.card.example .meta { color: var(--ink-3); font-size: var(--t-sm);
+                      font-variant-numeric: tabular-nums; }
 .card.example .go, .feature .go { color: var(--accent-text); font-size: var(--t-xs);
                                   font-weight: 500; }
-.features { display: grid; gap: var(--s2);
-            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-.feature {
-  display: flex; flex-direction: column; gap: 6px; padding: var(--s3);
-  border: 1px solid var(--rule); border-radius: var(--r-md);
-  background: var(--surface); color: var(--ink);
-  transition: border-color .18s ease, transform .18s ease;
+/* The places to go, as a list of rows under one rule: the icon, the name
+   and a line on what it does, and an arrow that moves when pointed at. */
+.features { display: grid; grid-template-columns: minmax(0, 1fr);
+            column-gap: var(--s5); border-top: 1px solid var(--rule); }
+@media (min-width: 761px) {
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.feature:hover { border-color: var(--accent); text-decoration: none;
-                 transform: translateY(-1px); }
-.feature .ficon { color: var(--accent); margin-bottom: 2px; }
-.feature b { font-size: var(--t-base); font-weight: 600; }
-.feature .say { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; }
+.feature {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px;
+  /* Stretched to a taller neighbour, the spare height goes under the line,
+     not between it and the name above it. */
+  grid-template-rows: auto 1fr;
+  column-gap: 14px; row-gap: 2px; align-items: start;
+  padding: 18px 2px; border-bottom: 1px solid var(--rule); color: var(--ink);
+}
+.feature::after {
+  content: ""; grid-column: 3; grid-row: 1 / span 2; align-self: center;
+  width: 16px; height: 16px; background: var(--ink-3);
+  -webkit-mask: var(--arrow) center / contain no-repeat;
+  mask: var(--arrow) center / contain no-repeat;
+  transition: transform .18s ease-out, background-color .18s ease-out;
+}
+.feature:hover { text-decoration: none; }
+.feature:hover::after { background: var(--ink); transform: translateX(3px); }
+/* The same drawn arrow after a link's words, in the link's colour; it
+   steps on when the link is pointed at. */
+.arr { display: inline-block; width: .85em; height: .85em; margin-left: .3em;
+       vertical-align: -.08em; background: currentColor;
+       -webkit-mask: var(--arrow) center / contain no-repeat;
+       mask: var(--arrow) center / contain no-repeat;
+       transition: transform .18s ease-out; }
+a:hover .arr { transform: translateX(3px); }
+.feature .ficon { grid-row: 1 / span 2; color: var(--ink-2); margin-top: 1px; }
+.feature:hover .ficon { color: var(--ink); }
+.feature b { grid-column: 2; font-size: var(--t-base); font-weight: 600;
+             letter-spacing: -.015em; }
+.feature .say { grid-column: 2; color: var(--ink-2); font-size: var(--t-sm);
+                line-height: 1.5; }
 .closing { text-align: center; padding: var(--s4) 0 var(--s2); }
 .closing .lead { margin-bottom: var(--s2); }
+/* The last word on the front page, as large as a section's title. */
+.closing h2 { font-size: clamp(var(--t-xl), 4.5vw, var(--t-2xl)); line-height: 1.05;
+              letter-spacing: -.035em; font-weight: 500; margin-bottom: var(--s3); }
 /* Centred like the rest of the box: held to 68ch at the left, its words sat
    to one side of it, against the buttons. */
 .closing .prose { margin: 0 auto var(--s2); }
+/* The ways to look before signing up: one quiet row of grey links, on a
+   touch screen one full finger's height each. */
+.quietlinks { display: flex; flex-wrap: wrap; justify-content: center;
+              gap: 4px var(--s3); font-size: var(--t-sm); margin: 0 0 var(--s5); }
+.quietlinks a { color: var(--ink-2); }
+.quietlinks a:hover { color: var(--ink); }
+@media (pointer: coarse) {
+  .quietlinks { flex-direction: column; align-items: center; gap: 0; }
+  .quietlinks a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .ways { display: flex; flex-direction: column; gap: 10px; align-items: stretch;
         max-width: 360px; margin: 0 auto; }
 .ways .way { display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -255,13 +330,6 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 .codeform input.code { font-family: var(--mono); font-size: var(--t-lg);
                        letter-spacing: .3em; text-align: center; }
 .codeform .btn { width: 100%; margin-top: var(--s2); }
-@media (max-width: 420px) {
-  .features { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .feature { padding: 14px; }
-  .feature .say { font-size: var(--t-xs); }
-  /* An odd card out spans the row instead of sitting alone on it. */
-  .feature:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
 
 /* Pricing. */
 .plans { display: grid; gap: var(--s3); max-width: 760px; margin: 0 auto;
@@ -279,8 +347,14 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
             gap: var(--s1); margin-top: var(--s3); }
 .sharebar .field { flex: 1 1 220px; min-width: 0; }
 .card.closing { padding: var(--s4) var(--s3); }
+.card.closing .lead { margin-top: 0; }
 .closing .cta { display: flex; flex-wrap: wrap; gap: var(--s1);
                 justify-content: center; }
+/* On a phone the closing pills stack at one width, not each at its own. */
+@media (max-width: 760px) {
+  .closing .cta { flex-direction: column; align-items: stretch;
+                  max-width: 320px; margin: 0 auto; }
+}
 .verdicts { list-style: none; margin: 0; padding: 0; display: grid;
             gap: var(--s1);
             grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
@@ -291,9 +365,10 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 .verdicts .sym { font-family: var(--mono); font-size: var(--t-sm); min-width: 3.6em; }
 .verdicts .nm { flex: 1; min-width: 0; color: var(--ink-2); font-size: var(--t-sm);
                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan .price { font-family: var(--serif); font-size: var(--t-xl); margin: 0; }
+.plan .price { font-size: var(--t-xl); font-weight: 600; letter-spacing: -.03em;
+               margin: 0; }
 .plan .list { flex: 1; }
-.plan.pro { border-color: var(--accent); }
+.plan.pro { border-color: var(--line-strong); }
 .plan form .btn, .plan > .btn { width: 100%; }
 .plan form { display: flex; flex-direction: column; gap: var(--s2); }
 .plan form .field { flex: none; font-family: var(--mono); letter-spacing: .04em; }
@@ -325,7 +400,8 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 .iapname { font-weight: 600; }
 .iaplength { font-size: var(--t-xs); color: var(--ink-2); }
 .iapprice { margin: 2px 0 var(--s1); }
-.iapamount { font-family: var(--serif); font-size: var(--t-xl); color: var(--ink); }
+.iapamount { font-size: var(--t-xl); font-weight: 600; letter-spacing: -.03em;
+             color: var(--ink); }
 .iapper { font-size: var(--t-sm); color: var(--ink-2); }
 .iap .btn { width: 100%; }
 .iap .notice .btn { margin-top: var(--s1); }
@@ -335,22 +411,27 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 .iapsaid:empty { margin-top: calc(-1 * var(--s2)); }
 .iaplinks a { white-space: nowrap; }
 
-/* The phone menu. Hidden on wide screens, where the row of links fits. */
+/* The phone menu. Hidden on wide screens, where the row of links fits. Its
+   button is drawn as the small outline pill beside it (Sign in): on a tablet
+   the two sat side by side at two heights, two sizes and two edges. */
 .menu { display: none; position: relative; }
 .menu > summary {
   list-style: none; cursor: pointer; user-select: none;
-  display: flex; align-items: center; gap: 7px; min-height: 40px;
-  padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--r-sm);
-  font: 500 var(--t-sm) var(--sans); color: var(--ink);
+  display: flex; align-items: center; gap: 7px; min-height: 36px;
+  padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  font: 500 var(--t-xs) var(--sans); color: var(--ink);
+  transition: background-color .18s ease-out, border-color .18s ease-out;
 }
+.menu > summary:hover { background: var(--sunken); border-color: var(--ink-3); }
+.menu > summary svg { width: 16px; height: 16px; }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu[open] > summary { background: var(--sunken); }
 .menu-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
   width: min(calc(100vw - 32px), 340px);
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px;
-  background: var(--paper); border: 1px solid var(--rule);
-  border-radius: var(--r-md); box-shadow: 0 14px 34px rgba(0, 0, 0, .14);
+  background: var(--surface); border: 1px solid var(--rule);
+  border-radius: var(--r-md); box-shadow: 0 18px 40px rgba(0, 0, 0, .7);
   /* On a phone held sideways the links can be taller than the screen, and the
      bar the panel hangs from does not scroll, so the panel does. */
   max-height: calc(100vh - 84px - env(safe-area-inset-top, 0px));
@@ -364,7 +445,7 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 }
 .menu-panel a:hover { background: var(--sunken); text-decoration: none; }
 .menu-panel a[aria-current="page"] { background: var(--accent-wash);
-                                     color: var(--accent-text); }
+                                     color: var(--ink); }
 
 .wrap { max-width: var(--shell); margin: 0 auto; padding: var(--s4) var(--s3) var(--s6); }
 
@@ -374,6 +455,11 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
 .pagehead h1 { font-size: var(--t-xl); line-height: 1.15; }
 .pagehead p { margin: var(--s1) 0 0; color: var(--ink-2); font-size: var(--t-base);
               max-width: 62ch; }
+/* What the title is (a strategy test, a shared page and its date), under it
+   in the label voice: a dateline, never a kicker above the title. */
+.pagehead p.meta { margin-top: var(--s1); font: 500 12px/1.5 var(--mono);
+                   letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+.pagehead p.meta + p { margin-top: var(--s2); }
 
 /* ---------- layout ---------- */
 
@@ -383,7 +469,10 @@ h2.eyebrow { font-family: inherit; }   /* a heading to jump to, drawn as a label
    row stood apart from the columns it names, and the table stopped short of
    the card it sits in. */
 table.stack { display: table; }
-.cols  { display: grid; gap: var(--s3); }
+.cols  { display: grid; gap: var(--s3); align-items: start; }
+.cols.even { align-items: stretch; }
+.cols.even > .card { display: flex; flex-direction: column; }
+.cols.even > .card > :last-child { margin-top: auto; }
 .cols.a { grid-template-columns: 5fr 7fr; }
 .cols.b { grid-template-columns: 1fr 1fr; }
 .cols.c { grid-template-columns: 7fr 5fr; }
@@ -403,7 +492,12 @@ script + section, .notice + section:not(.hero) { margin-top: var(--s5); }
   margin-bottom: var(--s2);
 }
 .sechead h2 { font-size: var(--t-md); }
+/* A heading set inline beside its "?" is balanced by the box round it: on a
+   phone "you?" sat alone under "Would a loss limit have stopped". */
+.sechead > div { text-wrap: balance; }
 .sechead .tail { margin-left: auto; font-size: var(--t-xs); color: var(--ink-3); }
+/* A link there is a link: white, like every other. */
+.sechead a.tail, .sechead .tail a { color: var(--ink); }
 
 /* ---------- card ---------- */
 
@@ -415,6 +509,11 @@ script + section, .notice + section:not(.hero) { margin-top: var(--s5); }
 }
 .card.pad0 { padding: 0; overflow: hidden; }
 .card.pad0 > .cardhead { padding: var(--s3) var(--s3) var(--s2); }
+/* A label's line is the label's own height, the 12 pixels of .eyebrow: on
+   the body's taller line, "News and chatter" sat 4 pixels below "Worth
+   knowing" beside it. The "?" beside it hangs from the top of that line. */
+.cardhead { font-size: 12px; line-height: 1.5; }
+.cardhead .help > summary { vertical-align: top; }
 /* As a label straight in a card has: a label with help beside it is in a
    .cardhead, and its words began right under it. */
 .card:not(.pad0) > .cardhead { margin-bottom: var(--s2); }
@@ -424,12 +523,15 @@ script + section, .notice + section:not(.hero) { margin-top: var(--s5); }
 /* ---------- search ---------- */
 
 .searchrow { display: flex; gap: var(--s1); flex-wrap: wrap; }
+@media (max-width: 760px) { .searchrow select.field { flex: 1 1 100%; } }
 .field {
   min-height: 46px; border-radius: var(--r-sm);
   background: var(--paper); color: var(--ink);
   border: 1px solid var(--line-strong);
   padding: 0 14px; font: 400 var(--t-base) var(--sans);
 }
+.field.fig { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.field.fig::placeholder { font-family: var(--sans); }
 .field:hover { border-color: var(--ink-3); }
 input.field { flex: 1 1 260px; min-width: 0; }
 input.field::placeholder { color: var(--ink-3); }
@@ -438,27 +540,27 @@ input.field::placeholder { color: var(--ink-3); }
 select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
                text-overflow: ellipsis;
                appearance: none;
-               background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23726d64' stroke-width='1.6'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5'/%3E%3C/svg%3E");
+               background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%238c8c8c' stroke-width='1.6'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5'/%3E%3C/svg%3E");
                background-repeat: no-repeat; background-position: right 12px center; }
 
 .btn {
   min-height: 46px; display: inline-flex; align-items: center; justify-content: center;
   gap: 7px; padding: 0 22px; cursor: pointer; text-align: center;
-  background: var(--accent-btn); color: #fff;
-  border: 1px solid var(--accent-btn); border-radius: var(--r-sm);
+  background: var(--accent-btn); color: var(--accent-ink);
+  border: 1px solid var(--accent-btn); border-radius: var(--r-pill);
   font: 500 var(--t-sm) var(--sans);
-  transition: background-color .18s ease, border-color .18s ease;
+  transition: background-color .18s ease-out, border-color .18s ease-out;
 }
-.btn:hover { background: #a94b2d; border-color: #a94b2d; text-decoration: none; }
+.btn:hover { background: #ffffff; border-color: #ffffff; text-decoration: none; }
 .btn.quiet {
   background: transparent; color: var(--ink); border-color: var(--line-strong);
 }
 .btn.quiet:hover { background: var(--sunken); border-color: var(--ink-3); }
 .btn.sm { min-height: 36px; padding: 0 14px; font-size: var(--t-xs); }
-/* Deleting an account. One red in both themes: the dark theme's --loss is
-   lifted for text, and a white label on it is only 3.14:1. This is 6.32. */
-.btn.danger { background: #a53e2a; border-color: #a53e2a; }
-.btn.danger:hover { background: #8e3423; border-color: #8e3423; }
+/* Deleting an account: a red of its own with a white label, 5.62:1 (7.23
+   pointed at). --loss is lifted for text on black, and white on it fails. */
+.btn.danger { background: #c62828; border-color: #c62828; color: #ffffff; }
+.btn.danger:hover { background: #a91f1f; border-color: #a91f1f; }
 /* A button a script hides stays hidden: .btn's own display would otherwise
    win over the browser's rule for [hidden], and the button would show. */
 .btn[hidden] { display: none; }
@@ -466,8 +568,8 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
 /* Off screen until a keyboard reaches it, then over the top bar. */
 .skip {
   position: absolute; left: var(--s2); top: -100px; z-index: 100;
-  padding: 10px var(--s2); border-radius: var(--r-sm);
-  background: var(--accent-btn); color: #fff; font-weight: 500;
+  padding: 10px var(--s2); border-radius: var(--r-pill);
+  background: var(--accent-btn); color: var(--accent-ink); font-weight: 500;
 }
 .skip:focus { top: var(--s1); text-decoration: none; }
 
@@ -476,7 +578,7 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
   font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2);
   padding: 6px 11px; border-radius: 999px;
   border: 1px solid var(--rule); background: var(--paper);
-  transition: border-color .18s ease, color .18s ease;
+  transition: border-color .18s ease-out, color .18s ease-out;
 }
 .pills a:hover { color: var(--ink); border-color: var(--line-strong); text-decoration: none; }
 
@@ -485,8 +587,8 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
 .instrument { display: flex; align-items: flex-start; gap: var(--s3); flex-wrap: wrap; }
 .instrument .who { min-width: 0; }
 .instrument .sym {
-  font-family: var(--serif); font-size: var(--t-2xl); font-weight: 500;
-  line-height: 1.05; letter-spacing: -.025em; display: block;
+  font-family: var(--sans); font-size: var(--t-2xl); font-weight: 600;
+  line-height: 1.05; letter-spacing: -.035em; display: block;
 }
 .instrument .name { color: var(--ink-2); font-size: var(--t-sm); }
 .instrument .price { margin-left: auto; text-align: right; }
@@ -504,16 +606,16 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
 
 /* ---------- the call ---------- */
 
-/* The page exists to deliver this. It gets the serif at display size and a
-   tinted ground; everything else on the page stays quiet so it can. */
+/* The page exists to deliver this. Its word is the largest coloured thing
+   on the page, on a wash of its own colour; everything else stays quiet. */
 .call {
-  display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap;
+  display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap;
   border-radius: var(--r-md); padding: var(--s3);
   border: 1px solid;
 }
 .call .word {
-  font-family: var(--serif); font-size: var(--t-xl); font-weight: 500;
-  line-height: 1; letter-spacing: -.02em;
+  font-family: var(--sans); font-size: var(--t-xl); font-weight: 600;
+  line-height: 1; letter-spacing: -.03em;
 }
 .call .line { font-size: var(--t-base); flex: 1 1 300px; color: var(--ink); }
 .call.buy   { background: var(--gain-wash); border-color: var(--gain); }
@@ -522,8 +624,11 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
 .call.sell  .word { color: var(--loss); }
 .call.wait  { background: var(--hold-wash); border-color: var(--hold); }
 .call.wait  .word { color: var(--hold); }
-.call.skip  { background: var(--sunken); border-color: var(--rule); }
+.call.skip  { background: var(--surface); border-color: var(--rule); }
 .call.skip  .word { color: var(--ink-2); }
+/* An AVOID because the price looks set to fall says so in the loss colour. */
+.call.skip.fall { border-color: var(--loss); }
+.call.skip.fall .word { color: var(--loss); }
 /* "skip" is also the skip link's class, which lifts it off the top of the
    page. Without this an AVOID call sat over the header on every page. */
 .call.skip  { position: static; color: inherit; font-weight: inherit; }
@@ -537,10 +642,17 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
    page was 433 pixels wide on a 360 pixel phone. Allowed to shrink, a
    figure that cannot fit its column wraps inside it instead. */
 .figs .f { min-width: 0; }
+.figs .f:has(.help[open]) { grid-column: 1 / -1; }
 .figs .f .k { font-size: var(--t-xs); color: var(--ink-3); margin-bottom: 5px; }
 .figs .f .v { font-family: var(--mono); font-size: var(--t-md); font-weight: 500;
               line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.figs .f .n { font-size: var(--t-xs); color: var(--ink-3); margin-top: 4px; }
+.figs .f .n { font-size: var(--t-xs); color: var(--ink-3); margin-top: 4px;
+              text-wrap: balance; }
+/* Seven figures sat six and one, the seventh alone on its row: four and
+   three instead. Eight, nine and a phone's two to a row are as they were. */
+@media (min-width: 761px) {
+  .figs:has(> .f:nth-child(7):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 /* ---------- label / value list ---------- */
 
@@ -620,7 +732,7 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
 table { width: 100%; border-collapse: collapse; }
 thead th {
   text-align: left; white-space: nowrap;
-  font-size: var(--t-xs); font-weight: 500; letter-spacing: .06em;
+  font: 500 12px/1.4 var(--mono); letter-spacing: .04em;
   text-transform: uppercase; color: var(--ink-3);
   padding: 0 var(--s2) var(--s1);
   border-bottom: 1px solid var(--rule);
@@ -630,8 +742,10 @@ tbody td {
   font-size: var(--t-sm); vertical-align: middle;
 }
 tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: var(--paper); }
+tbody tr:hover { background: var(--sunken); }
 th.r, td.r { text-align: right; }
+.card:not(.pad0) table :is(th, td):first-child { padding-left: 0; }
+.card:not(.pad0) table :is(th, td):last-child { padding-right: 0; }
 /* A card that opens with its table: the column names clear of its edge. */
 .card.pad0 > .tablewrap:first-child thead th { padding-top: var(--s2); }
 .card.pad0 thead th:first-child, .card.pad0 tbody td:first-child { padding-left: var(--s3); }
@@ -677,12 +791,20 @@ th.r, td.r { text-align: right; }
      row's name in bold. */
   table.stack.one > tbody > tr { grid-template-columns: minmax(0, 1fr); }
   table.stack.one > tbody > tr > td:first-child { font-weight: 600; }
+  /* Three to a line, for short figures: a screener's result was a tall card
+     half empty. */
+  .card.pad0 table.stack.three > tbody > tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .card.pad0 table.stack > tbody > tr > td, table.stack > tbody > tr > td {
     display: block; min-width: 0; padding: 0; border: 0; text-align: left;
   }
   table.stack > tbody > tr > td:not([data-label]),
   table.stack > tbody > tr > td.wide { grid-column: 1 / -1; }
   table.stack > tbody > tr > td.lead { order: -1; }
+  /* A strategy's family rides in its name cell as a small tag, instead of
+     a third row of its own under every card; its score's bar is left out,
+     as the figure says it, instead of a 40 pixel row of its own. */
+  .card.pad0 table.stack > tbody > tr > td:is(.fam, .asbar),
+  table.stack > tbody > tr > td:is(.fam, .asbar) { display: none; }
   table.stack > tbody > tr > td[data-label]::before { content: attr(data-label); }
   /* A table of sentences can instead name its columns once, on the table,
      as --col2 and --col3, and then a row added later is named as well. A
@@ -695,7 +817,7 @@ th.r, td.r { text-align: right; }
   }
   table.stack > tbody > tr > td::before {
     display: block; margin-bottom: 2px;
-    font: 500 var(--t-xs)/1.4 var(--sans); letter-spacing: .06em;
+    font: 500 12px/1.4 var(--mono); letter-spacing: .04em;
     text-transform: uppercase; color: var(--ink-3);
   }
   table.stack .acts, table.stack .inline-form { justify-content: flex-start; }
@@ -704,6 +826,7 @@ th.r, td.r { text-align: right; }
   table.stack .inline-form .field { flex: 1 1 92px; }
   table.stack .inline-form input[name="price"] { flex-basis: 130px; }
 }
+@media (min-width: 761px) { .fam-tag { display: none; } }
 /* On a tablet or a small window a table keeps its columns, closer together, and their names may
    take two lines, so that a row's last button is not a sideways scroll away. */
 @media (min-width: 761px) and (max-width: 1060px) {
@@ -733,7 +856,7 @@ th.r, td.r { text-align: right; }
   table.tight > tbody > tr > td.wide { grid-column: 1 / -1; }
   table.tight > tbody > tr > td[data-label]::before {
     content: attr(data-label); display: block; margin-bottom: 2px;
-    font: 500 var(--t-xs)/1.4 var(--sans); letter-spacing: .06em;
+    font: 500 12px/1.4 var(--mono); letter-spacing: .04em;
     text-transform: uppercase; color: var(--ink-3);
   }
   table.tight .inline-form { justify-content: flex-start; }
@@ -764,10 +887,45 @@ th.r, td.r { text-align: right; }
   table:has(td > .meter) :is(th, td):last-child, .tablewrap .asbar { display: none; }
   .card.pad0 table:has(td > .meter) :is(th, td):nth-last-child(2) { padding-right: var(--s3); }
   td .lean { min-width: 72px; }
-  .card:not(.pad0) table:not(.stack) :is(th, td):first-child { padding-left: 0; }
-  .card:not(.pad0) table:not(.stack) :is(th, td):last-child { padding-right: 0; }
   table:not(.stack) thead th, table:not(.stack) tbody td { padding-left: 10px; padding-right: 10px; }
   table:not(.stack) thead th { white-space: normal; vertical-align: bottom; }
+}
+/* A wide table of years on a phone keeps its row names in view while the
+   years scroll under them. */
+/* Their edge is a line and a short fade, so a figure cut under them is not
+   read as a shorter one. A shadow, not a border: with collapsed borders a
+   border stays behind when the cell sticks. The fade is as wide as the next
+   cell's padding, so a figure not yet scrolled is not dimmed. */
+@media (max-width: 760px) {
+  .tablewrap .pin { position: sticky; left: 0; z-index: 1; background: var(--surface);
+                    box-shadow: inset -1px 0 0 var(--rule); }
+  .tablewrap tbody tr:hover > .pin { background: var(--sunken); }
+  .tablewrap .pin::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 10px;
+    pointer-events: none; background: linear-gradient(to right, var(--surface), transparent);
+  }
+  .tablewrap tbody tr:hover > .pin::after {
+    background: linear-gradient(to right, var(--sunken), transparent);
+  }
+}
+/* Where a figure came from: its own column on a wide screen, a faint line
+   under the measure on a phone, where a third column wrapped every row. */
+.srcline { display: none; margin-top: 2px; }
+@media (max-width: 420px) {
+  .srccol { display: none; }
+  .srcline { display: block; }
+  .card:not(.pad0) table :is(th, td):has(+ .srccol) { padding-right: 0; }
+  .card.pad0 table :is(th, td):has(+ .srccol) { padding-right: var(--s3); }
+}
+/* A saved thesis's outcome menu and its two buttons stay on one line on a
+   wide screen; the column names may take two lines instead. Between tablet
+   and desktop the buttons may stack, rather than the table scroll. */
+@media (min-width: 1061px) {
+  #theses .acts { flex-wrap: nowrap; }
+  #theses thead th { white-space: normal; vertical-align: bottom; text-wrap: balance; }
+}
+@media (min-width: 761px) and (max-width: 1060px) {
+  #theses .acts form { flex-wrap: wrap; justify-content: flex-end; }
 }
 
 /* ---------- meters ---------- */
@@ -781,19 +939,23 @@ th.r, td.r { text-align: right; }
 .lean i.dn { right: 50%; background: var(--loss); }
 
 .meter { height: 8px; background: var(--sunken); border-radius: 999px; overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: 999px; }
+/* White unless the page colours it: a fill left without one did not show. */
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
 
 /* ---------- chips ---------- */
 
 .chip {
   display: inline-block; padding: 3px 9px; border-radius: 999px;
-  font-size: var(--t-xs); font-weight: 500; letter-spacing: .01em;
+  font-family: var(--sans); font-size: var(--t-xs); font-weight: 500; letter-spacing: .01em;
   border: 1px solid transparent;
 }
 .chip.long  { background: var(--gain-wash); color: var(--gain); border-color: var(--gain); }
 .chip.short { background: var(--loss-wash); color: var(--loss); border-color: var(--loss); }
 .chip.hold  { background: var(--hold-wash); color: var(--hold); border-color: var(--hold); }
 .chip.mute  { background: var(--sunken);    color: var(--ink-2); border-color: var(--rule); }
+.chip.fall  { background: transparent;      color: var(--loss);  border-color: var(--loss); }
+/* Something that needs you, in white: amber is only ever a WAIT. */
+.chip.ink   { background: transparent;      color: var(--ink);   border-color: var(--ink-2); }
 
 /* ---------- prose ---------- */
 
@@ -813,18 +975,27 @@ section > .eyebrow + ul.list, .plainbox > .eyebrow + .prose,
 ul.list { margin: 0; padding-left: 19px; max-width: 68ch; }
 ul.list li { font-size: var(--t-sm); color: var(--ink-2); margin-bottom: 7px; }
 ul.list li:last-child { margin-bottom: 0; }
-ul.list.warn li::marker { color: var(--hold); }
-ul.list.ok li::marker { color: var(--gain); }
 
 .blank { padding: var(--s5) var(--s3); text-align: center;
          color: var(--ink-3); font-size: var(--t-sm); }
 
+/* The small print at the foot of a page. The footer under it draws the one
+   rule: a rule of its own as well stepped a double line above the footer. */
 .legal {
-  margin-top: var(--s5); padding-top: var(--s3);
-  border-top: 1px solid var(--rule);
+  margin-top: var(--s5);
   font-size: var(--t-xs); color: var(--ink-3); line-height: 1.7; max-width: 76ch;
 }
 .legal b { color: var(--ink-2); }
+footer { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+footer > .legal { margin-top: 0; }
+.footlinks { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: var(--s2);
+             font-size: var(--t-xs); }
+.footlinks a { color: var(--ink-2); white-space: nowrap; }
+.footlinks a:hover { color: var(--ink); }
+@media (pointer: coarse) {
+  .footlinks { gap: 0 20px; margin-top: var(--s1); }
+  .footlinks a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 /* ---------- overlay ---------- */
 
@@ -838,7 +1009,7 @@ ul.list.ok li::marker { color: var(--gain); }
         border: 4px solid var(--rule); border-top-color: var(--accent);
         animation: turn .8s linear infinite; }
 @keyframes turn { to { transform: rotate(360deg); } }
-.overlay .a { font-family: var(--serif); font-size: var(--t-md); }
+.overlay .a { font-size: var(--t-md); font-weight: 500; letter-spacing: -.02em; }
 .overlay .b { font-size: var(--t-xs); color: var(--ink-3); max-width: 330px;
               text-align: center; line-height: 1.7; }
 /* The elapsed counter. Tabular figures so the number does not jitter the
@@ -874,7 +1045,7 @@ ul.list.ok li::marker { color: var(--gain); }
   border: 1px dashed var(--line-strong); border-radius: var(--r-md);
   background: var(--paper);
   padding: var(--s3); text-align: center; cursor: pointer;
-  transition: border-color .18s ease, background-color .18s ease;
+  transition: border-color .18s ease-out, background-color .18s ease-out;
 }
 .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-wash); }
 .drop.over { border-style: solid; }
@@ -908,7 +1079,7 @@ ul.list.ok li::marker { color: var(--gain); }
          border: 1px solid var(--rule); margin-bottom: 10px; }
 
 .fromshot {
-  background: var(--accent-wash); border: 1px solid var(--accent);
+  background: var(--accent-wash); border: 1px solid var(--line-strong);
   border-radius: var(--r-md); padding: 12px var(--s3);
   margin-bottom: var(--s3); font-size: var(--t-sm); color: var(--ink-2);
 }
@@ -918,6 +1089,14 @@ ul.list.ok li::marker { color: var(--gain); }
 
 .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
            gap: var(--s3); }
+/* The settings' cards share three column lines on a wide screen, and below
+   that one field a line: as many as fitted left one field alone on a row. */
+.setgrid.set3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 899px) { .setgrid.set3 { grid-template-columns: minmax(0, 1fr); } }
+/* The size tool's futures fields show only when futures are picked, and the
+   dollars a point only for another contract. Without :has() they all show. */
+.setgrid:not(:has(#kind option[value=futures]:checked)) .fut,
+.setgrid:not(:has(#contract option[value=own]:checked)) .own { display: none; }
 .setfield label { display: block; font-size: var(--t-sm); font-weight: 500;
                   margin-bottom: 5px; }
 .setfield .field { width: 100%; }
@@ -932,7 +1111,7 @@ ul.list.ok li::marker { color: var(--gain); }
 /* A finger needs 44 by 44 pixels: every button, field, menu and tab here is
    at least that on a touch screen. */
 @media (pointer: coarse) {
-  .btn.sm { min-height: 44px; padding: 0 16px; }
+  .btn.sm, .menu > summary { min-height: 44px; padding: 0 16px; }
   .pills a { min-height: 44px; display: inline-flex; align-items: center; }
   .inline-form .field, .field.sm { min-height: 44px; }
   tbody td { padding-top: 14px; padding-bottom: 14px; }
@@ -940,7 +1119,7 @@ ul.list.ok li::marker { color: var(--gain); }
      pixels as soon as it is tapped, and leaves it zoomed. Selects were 15,
      and the small fields in tables 13. */
   select.field, .inline-form .field, .field.sm { font-size: 16px; }
-  .wordmark, .me, .menu > summary { min-height: 44px; }
+  .wordmark, .me { min-height: 44px; }
   .me { min-width: 44px; justify-content: center; }
   .jump a { min-height: 44px; display: inline-flex; align-items: center; }
   .firebar button { min-height: 44px; }
@@ -950,7 +1129,8 @@ ul.list.ok li::marker { color: var(--gain); }
      the words stay where they are, and the padding round them is what the
      finger hits. Inline, so the padding moves nothing. */
   td a:not(.btn), .tail a, .firebar a, ul.list li > a:only-child,
-  .prose > a:only-child, .fine > a:only-child { padding: 14px 9px; margin: 0 -9px; }
+  .prose > a:only-child, .fine > a:only-child, .learn-source > a:only-child,
+  .pagehead p.meta > a { padding: 14px 9px; margin: 0 -9px; }
   a.tail { padding-block: 14px; margin-block: -14px; }
   /* Two side by side ("CSV · JSON"), or one beside a button: the padding of
      each ends where the next begins, so a tap between them has one meaning. */
@@ -983,9 +1163,9 @@ ul.list.ok li::marker { color: var(--gain); }
 /* ---------- search suggestions ---------- */
 
 .suggest { position: absolute; z-index: 80; margin: 0; padding: 4px 0;
-           list-style: none; background: var(--paper); color: var(--ink);
+           list-style: none; background: var(--surface); color: var(--ink);
            border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-           box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+           box-shadow: 0 12px 32px rgba(0, 0, 0, .7); overflow: hidden; }
 .suggest li { display: flex; align-items: baseline; gap: 10px;
               padding: 10px 14px; cursor: pointer; }
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--accent-wash); }
@@ -1078,20 +1258,34 @@ ul.list.ok li::marker { color: var(--gain); }
         overflow-x: auto; padding: 10px 0; margin: 0 0 var(--s3);
         background: var(--paper); border-bottom: 1px solid var(--rule);
         scrollbar-width: none; }
+/* The links fade out under its right end, to say there are more. A fade
+   over the bar, not a mask of it: masked, its own black faded too, and the
+   page showed through. No padding at that end, or the fade stops short. */
+.jump::after { content: ""; position: sticky; right: 0; flex: 0 0 48px;
+               pointer-events: none;
+               background: linear-gradient(to right, transparent, var(--paper)); }
+/* Its script shows it once there are three sections to list: .jump's own
+   display would otherwise win over the browser's rule for [hidden]. */
+.jump[hidden] { display: none; }
+@media (min-width: 761px) {
+  .jump { flex-wrap: wrap; overflow: visible; }
+  .jump::after { display: none; }
+}
 .jump::-webkit-scrollbar { display: none; }
 .jump a { flex: none; font-size: var(--t-xs); padding: 6px 11px; white-space: nowrap;
           border: 1px solid var(--line-strong); border-radius: 999px;
           color: var(--ink-2); text-decoration: none; }
-.jump a:hover, .jump a[aria-current] { border-color: var(--accent); color: var(--accent-text); }
+.jump a:hover, .jump a[aria-current] { border-color: var(--ink-2); color: var(--ink); }
 
 /* ---------- fired alert bar ---------- */
 
 /* An alert that fired while you were reading another page. It sits under the
-   nav rather than over the content, because it is news, not an interruption. */
+   nav rather than over the content, because it is news, not an interruption.
+   White on the raised grey, as the example account's bar: amber is a WAIT. */
 .firebar {
   position: sticky; z-index: 39;
-  background: var(--hold-wash);
-  border-bottom: 1px solid var(--hold);
+  background: var(--sunken);
+  border-bottom: 1px solid var(--line-strong);
 }
 .firebar .inner {
   max-width: var(--shell); margin: 0 auto;
@@ -1100,14 +1294,14 @@ ul.list.ok li::marker { color: var(--gain); }
   font-size: var(--t-sm);
 }
 .firebar .what { color: var(--ink); flex: 1 1 260px; }
-.firebar a { color: var(--hold); font-weight: 500; }
+.firebar a { color: var(--ink); font-weight: 500; text-decoration: underline; }
 .firebar button {
-  background: transparent; border: 1px solid var(--hold);
-  color: var(--hold); border-radius: var(--r-sm);
-  padding: 5px 11px; cursor: pointer;
+  background: transparent; border: 1px solid var(--line-strong);
+  color: var(--ink); border-radius: var(--r-pill);
+  padding: 5px 12px; cursor: pointer;
   font: 500 var(--t-xs) var(--sans);
 }
-.firebar button:hover { background: var(--hold); color: var(--paper); }
+.firebar button:hover { background: var(--ink); color: var(--paper); }
 
 @media (max-width: 760px) {
   .firebar .inner { padding: 10px var(--s2); }
@@ -1124,12 +1318,10 @@ ul.list.ok li::marker { color: var(--gain); }
    page, Skip to content) lands under the top bar, not behind it. No weight of
    its own, so a place that needs more room says so. */
 :where([id]) { scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px)); }
-/* The research page's headings land under the two sticky bars. */
-[id^="s-"] { scroll-margin-top: calc(120px + env(safe-area-inset-top, 0px)); }
-/* The section bar is taller on a touch screen, by its 44 pixel links. */
-@media (pointer: coarse) {
-  [id^="s-"] { scroll-margin-top: calc(136px + env(safe-area-inset-top, 0px)); }
-}
+/* The research page's headings land under the two sticky bars. The bar of
+   sections is one row on a phone and two or three on a tablet, so the page's
+   script measures it into --jump-clear; this is for before it has. */
+[id^="s-"] { scroll-margin-top: var(--jump-clear, calc(136px + env(safe-area-inset-top, 0px))); }
 @media (max-width: 760px) {
   .firebar, .jump { top: calc(56px + env(safe-area-inset-top, 0px)); }
   .firebar .inner {
@@ -1165,8 +1357,8 @@ body:has(#firebar:not([hidden])) .jump { position: static; }
 }
 .avatar.letter {
   display: inline-flex; align-items: center; justify-content: center;
-  font-family: var(--serif); font-size: var(--t-md); color: var(--accent-text);
-  background: var(--accent-wash); border-color: var(--accent);
+  font-size: var(--t-md); font-weight: 600; color: var(--ink);
+  background: var(--accent-wash); border-color: var(--rule);
 }
 .avatar.sm { width: 26px; height: 26px; font-size: var(--t-sm); }
 
@@ -1188,38 +1380,38 @@ body:has(#firebar:not([hidden])) .jump { position: static; }
 .signin .mark { color: var(--ink); display: flex; justify-content: center;
                 margin-bottom: var(--s3); }
 .signin h1 { font-size: var(--t-xl); line-height: 1.1; }
+.signin h1 + .card, .signin h1 + .notice { margin-top: var(--s4); }
 .signin .lede { margin: var(--s2) 0 var(--s4); color: var(--ink-2);
                 font-size: var(--t-base); text-align: left; }
+/* A short page that is all one centred column keeps its words centred too. */
+.signin .lede.mid { text-align: center; text-wrap: balance; }
 .signin .notice { margin-bottom: var(--s3); text-align: left; }
 .fine { font-size: var(--t-xs); color: var(--ink-3); line-height: 1.7; }
 .signin .fine { margin-top: var(--s3); text-align: left; }
 
-/* Google asks that its button keep its own white ground and mark, so this one
-   control deliberately sits outside the warm palette. */
+/* Google's button in Google's own dark style (its fill, stroke and label
+   colours, and its four-colour mark), as its guidelines give it for a dark
+   page. The pill is one of the shapes they allow. */
 .gbtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 11px;
   width: 100%; min-height: 48px; padding: 0 var(--s3);
-  background: #fff; color: #1f1f1f;
-  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  background: #131314; color: #e3e3e3;
+  border: 1px solid #8e918f; border-radius: var(--r-pill);
   font: 500 var(--t-sm) var(--sans); cursor: pointer;
 }
-.gbtn:hover { background: #f7f7f7; text-decoration: none; border-color: var(--ink-3); }
+.gbtn:hover { background: #1e1e1f; text-decoration: none; border-color: #b4b6b4; }
 .gbtn svg { flex: none; }
-/* Apple's button, as its guidelines have it: black on a light page and white
-   on a dark one, in the system font, the same size as Google's. */
+/* Apple's button, as its guidelines have it on a dark page: white, in the
+   system font, the same size as Google's. */
 .abtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
   width: 100%; min-height: 48px; padding: 0 var(--s3);
-  background: #000; color: #fff; border: 1px solid #000; border-radius: var(--r-sm);
+  background: #fff; color: #000; border: 1px solid #fff; border-radius: var(--r-pill);
   font: 500 var(--t-sm) -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   cursor: pointer;
 }
-.abtn:hover { background: #262626; color: #fff; text-decoration: none; }
+.abtn:hover { background: #e6e6e6; color: #000; text-decoration: none; }
 .abtn svg { flex: none; margin-top: -2px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .abtn { background: #fff; color: #000; border-color: #fff; }
-  :root:not([data-theme="light"]) .abtn:hover { background: #ececec; color: #000; }
-}
 
 /* ---------- legal pages ---------- */
 
@@ -1234,12 +1426,14 @@ body:has(#firebar:not([hidden])) .jump { position: static; }
 .legalpage .prose + .tablewrap,
 .legalpage ul.list { margin-top: var(--s2); }
 .legalpage .tablewrap { margin-top: var(--s2); }
+.legalpage tbody td { vertical-align: top; }
 
 /* ---------- charts ---------- */
 
 /* Drawn as inline SVG, so they inherit the theme's colours and are painted
-   before any script runs. The viewBox scales; the labels do not, which keeps
-   them legible at phone width. */
+   before any script runs. The labels are sized in the drawing's own units,
+   so they shrink with it: a wide chart comes drawn again for a tablet and
+   a phone, and the page shows the one drawn for about its width. */
 .chart {
   display: block; width: 100%; height: auto;
   max-height: 240px; overflow: visible;
@@ -1248,7 +1442,7 @@ body:has(#firebar:not([hidden])) .jump { position: static; }
   font-family: var(--mono); font-size: 10px;
   fill: var(--ink-3); letter-spacing: -.02em;
 }
-.chart rect { transition: opacity .15s ease; }
+.chart rect { transition: opacity .15s ease-out; }
 .chart rect:hover { opacity: .78; }
 
 @media (max-width: 760px) {
@@ -1259,7 +1453,7 @@ body:has(#firebar:not([hidden])) .jump { position: static; }
 /* The line a box opens with. Once styled only in the plain-words box, which
    left it the size of the words under it everywhere else. */
 p.lead {
-  font-family: var(--serif); font-size: var(--t-md);
+  font-size: var(--t-md); font-weight: 500; letter-spacing: -.02em;
   color: var(--ink); margin: var(--s1) 0 var(--s2); line-height: 1.35;
 }
 
@@ -1267,29 +1461,44 @@ p.lead {
    limit reached, an unchecked claim. Once scoped to the sign-in page and to
    cards, which left the same note elsewhere as plain body text. */
 .notice {
-  background: var(--hold-wash); border: 1px solid var(--hold);
+  background: var(--sunken); border: 1px solid var(--line-strong);
   color: var(--ink); border-radius: var(--r-sm);
   padding: 11px var(--s2); font-size: var(--t-sm); line-height: 1.6;
 }
 .notice b { font-weight: 600; }
 
-/* How many rows a section holds, beside its heading. */
-.count { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3);
-         font-variant-numeric: tabular-nums; }
+/* How many rows a section holds, beside its heading. In the words' font, as
+   it can hold words ("21 passed", "10 of 16"), and on one line: on a tablet
+   "21" sat over "passed". */
+.count { font-size: var(--t-xs); color: var(--ink-3);
+         font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- plain-English box ---------- */
 
-/* Sits above everything technical. Tinted so it reads as a different voice
-   rather than another section of the same report. */
+/* Sits above everything technical, on the card's own ground, so it never
+   outshines the call above it. Its opening line is what sets its voice. */
 .plainbox {
-  background: var(--accent-wash);
-  border: 1px solid var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--rule);
   border-radius: var(--r-md);
   padding: var(--s3);
   margin-bottom: var(--s3);
 }
 .call + .plainbox { margin-top: var(--s2); }
 .plainbox ul.list { margin-bottom: var(--s2); }
+.plainbox > :last-child { margin-bottom: 0; }
+.plainbox p.lead { max-width: 31em; }
+.plainbox > p.lead:first-child { margin-top: 0; }
+@media (max-width: 760px) { .plainbox p.lead { font-size: var(--t-base); } }
+/* The way on from the plain words, to the method and the record: a small row
+   of its own, and on a touch screen one full-width line each. */
+.plainlinks { display: flex; flex-wrap: wrap; gap: 4px var(--s3); margin-top: var(--s1);
+              font-size: var(--t-xs); }
+@media (pointer: coarse) {
+  .plainlinks { flex-direction: column; gap: 0; margin-top: 0; }
+  .plainlinks a { padding-block: 12px; }
+  .plainbox > .plainlinks:last-child { margin-bottom: -12px; }
+}
 .plainbox .prose + ul.list { margin-top: var(--s1); }
 .plainbox ul.list li { color: var(--ink); font-size: var(--t-base); }
 .plainbox .prose { color: var(--ink-2); }
@@ -1322,7 +1531,14 @@ img { max-width: 100%; height: auto; }
 }
 .tabbar svg { width: 24px; height: 24px; flex: none; }
 .tabbar > a:hover { text-decoration: none; color: var(--ink); }
-.tabbar > a[aria-current="page"], .tabbar .more > summary.on { color: var(--accent-text); }
+.tabbar > a[aria-current="page"], .tabbar .more > summary.on { color: var(--ink); }
+/* The place you are in is white and marked by a short bar over its icon,
+   so it is told apart by more than a shade of grey. */
+.tabbar > a, .tabbar .more > summary { position: relative; }
+.tabbar > a[aria-current="page"]::before, .tabbar .more > summary.on::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 24px; height: 2px;
+  margin-left: -12px; border-radius: 0 0 2px 2px; background: var(--ink);
+}
 .tabbar .more > summary::-webkit-details-marker { display: none; }
 .tabbar .more[open] > summary { color: var(--ink); background: var(--sunken); }
 /* The keyboard's ring inside the tab, not cut off by the screen's edge. */
@@ -1331,7 +1547,7 @@ img { max-width: 100%; height: auto; }
 .tabbar .menu-panel {
   top: auto; bottom: calc(100% + 8px);
   right: max(8px, env(safe-area-inset-right, 0px));
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, .14);
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, .7);
   max-height: calc(100vh - 73px - env(safe-area-inset-top, 0px)
                    - env(safe-area-inset-bottom, 0px));
   max-height: calc(100dvh - 73px - env(safe-area-inset-top, 0px)
@@ -1343,7 +1559,7 @@ img { max-width: 100%; height: auto; }
 }
 .tabbar .menu-panel .fine a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
-  color: var(--accent-text); font-weight: 400;
+  color: var(--ink-2); font-weight: 400;
 }
 
 /* The page ends 48 pixels above the bar, whatever the bar covers. */
@@ -1379,7 +1595,7 @@ img { max-width: 100%; height: auto; }
   .topbar .nav, .topbar .tools, .tabbar, .skip, .demobar, .firebar, .jump,
   .sharebar, .overlay { display: none !important; }
   .wrap { padding-bottom: 0; }
-  /* Paper has no button colour behind a white label. */
-  .btn, .btn.danger { background: none; color: var(--ink); }
+  /* Paper has no button colour behind a label. */
+  .btn, .btn.danger { background: none; color: var(--ink); border-color: var(--rule); }
   tr { break-inside: avoid; }
 }

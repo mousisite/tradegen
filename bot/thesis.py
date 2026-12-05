@@ -115,14 +115,18 @@ def build(symbol: str, price: float, fundamentals=None, quality=None,
 
     if quality is not None and quality.get("reliable"):
         passed, failed = quality["passed"], quality["failed"]
+        # An evidence line's value is a bare figure, set in the figure font;
+        # its words go in the claim beside it.
         if len(passed) >= 5:
             bull.points.append(Point(
-                headline="Passes most quality tests",
-                detail="%d of %d checks passed: %s." % (
+                headline=("Passes all %d quality tests" % len(passed) if not failed
+                          else "Passes most quality tests"),
+                # Four of them are named, so "including": five or more passed.
+                detail="%d of %d checks passed, including %s." % (
                     len(passed), quality["known"],
                     ", ".join(p["label"].lower() for p in passed[:4])),
-                evidence=[Evidence("Business quality checks",
-                                   "%d of %d passed" % (len(passed), quality["known"]),
+                evidence=[Evidence("Business quality checks passed",
+                                   "%d/%d" % (len(passed), quality["known"]),
                                    "computed from reported fundamentals", "", stamp,
                                    "strong")],
                 weight=1.2))
@@ -131,8 +135,8 @@ def build(symbol: str, price: float, fundamentals=None, quality=None,
                 headline="Fails several quality tests",
                 detail="%d checks failed: %s." % (
                     len(failed), ", ".join(p["why"] for p in failed[:3])),
-                evidence=[Evidence("Business quality checks",
-                                   "%d of %d failed" % (len(failed), quality["known"]),
+                evidence=[Evidence("Business quality checks failed",
+                                   "%d/%d" % (len(failed), quality["known"]),
                                    "computed from reported fundamentals", "", stamp,
                                    "strong")],
                 weight=1.2))
@@ -151,7 +155,8 @@ def build(symbol: str, price: float, fundamentals=None, quality=None,
 
     if sec_history and sec_history.get("available"):
         _filed_points(sec_history, bull, bear, stamp)
-        filed = sec_history.get("years") or []
+        # The years the page's table shows, not every year any figure was read for.
+        filed = sec_history.get("shown_years") or sec_history.get("years") or []
         sources.append({"name": "SEC EDGAR filed financials",
                         "url": sec_history.get("source_url", ""),
                         "detail": "%s%s" % (
@@ -362,9 +367,8 @@ def _implied_points(v: Dict, price: float, bull: Case, bear: Case, stamp: str) -
                      "At %.2f the market is pricing in only about %s of growth a "
                      "year on average. Modest delivery would be enough."
                      % (price, _pct(g))),
-                    [Evidence("Growth implied by the price",
-                              ("below " if at_most else "") + _pct(g),
-                              "reverse discounted cash flow", "", stamp, "strong")],
+                    [Evidence("Growth implied by the price" + (", or less" if at_most else ""),
+                              _pct(g), "reverse discounted cash flow", "", stamp, "strong")],
                     1.3))
 
 
@@ -454,7 +458,6 @@ def _risk_points(r, bear: Case, bull: Case, stamp: str) -> None:
 
 def _technical_points(t: Dict, bull: Case, bear: Case, stamp: str) -> None:
     composite = t.get("composite")
-    regime = t.get("regime")
     expectancy = t.get("expectancy")
     hit_rate = t.get("hit_rate")
     samples = t.get("samples")
@@ -472,57 +475,50 @@ def _technical_points(t: Dict, bull: Case, bear: Case, stamp: str) -> None:
     side = t.get("side")
     if side is None:
         side = 1 if composite > 0 else (-1 if composite < 0 else 0)
-    kind = "Short setups" if side < 0 else "Setups"
-    detail = "Composite signal of %+.2f across %d strategies in a %s market." % (
-        composite, count, regime or "mixed")
+    # Said in money a beginner reads, not in R: an R is what a trade risked,
+    # so an expectancy of -0.12R lost 12 cents of every dollar risked.
+    bet = "betting on a fall" if side < 0 else "buying"
+    detail = ("Read across %d strategies, the chart leans %s: %+.2f on a scale "
+              "from -1 (down) to +1 (up)."
+              % (count, "down" if composite < 0 else "up", composite))
     if expectancy is not None and samples:
-        detail += (" %s scoring like this have returned %+.3fR on %d "
-                   "comparable historical case%s."
-                   % (kind, expectancy, samples, "" if samples == 1 else "s"))
+        detail += (" In the %d past time%s it leaned like this here, %s %s, after costs."
+                   % (samples, "" if samples == 1 else "s", bet, _per_dollar(expectancy)))
 
     if composite > 0.25:
         bull.points.append(Point("Price action is constructive", detail,
-                                 [Evidence("Technical composite", "%+.2f" % composite,
+                                 [Evidence("Price tests combined, -1 to +1", "%+.2f" % composite,
                                            "%d-strategy back-test" % count, "", stamp,
                                            "medium" if samples else "weak")], 0.9))
     elif composite < -0.25:
         bear.points.append(Point("Price action is weak", detail,
-                                 [Evidence("Technical composite", "%+.2f" % composite,
+                                 [Evidence("Price tests combined, -1 to +1", "%+.2f" % composite,
                                            "%d-strategy back-test" % count, "", stamp,
                                            "medium" if samples else "weak")], 0.9))
 
-    if expectancy is not None and samples and samples > 100 and side < 0:
+    if not (expectancy is not None and samples and samples > 100):
+        return
+    record = ("In %d past cases on this instrument when the signals leaned like "
+              "this, %s %s, after costs." % (samples, bet, _per_dollar(expectancy)))
+    kept = [Evidence("Kept per dollar risked, " + bet, "%+d¢" % round(expectancy * 100),
+                     "back-test on this instrument", "", stamp, "strong")]
+    if side < 0:
         if expectancy > 0.05:
-            bear.points.append(Point(
-                "Bets on a fall have paid here",
-                "Shorting setups scored like this one returned %+.3fR per trade "
-                "across %d comparable cases on this instrument, after costs."
-                % (expectancy, samples),
-                [Evidence("Measured expectancy, short side", "%+.3fR" % expectancy,
-                          "back-test on this instrument", "", stamp, "strong")], 1.2))
+            bear.points.append(Point("Bets on a fall have paid here", record, kept, 1.2))
         elif expectancy < -0.10:
-            bull.points.append(Point(
-                "Calls for a fall have not paid here",
-                "Shorting setups scored like this one returned %+.3fR per trade "
-                "across %d comparable cases on this instrument, after costs."
-                % (expectancy, samples),
-                [Evidence("Measured expectancy, short side", "%+.3fR" % expectancy,
-                          "back-test on this instrument", "", stamp, "strong")], 0.8))
-    elif expectancy is not None and samples and samples > 100:
-        if expectancy < -0.10:
-            bear.points.append(Point(
-                "This setup has lost money here",
-                "Measured expectancy of %+.3fR per trade across %d comparable "
-                "setups on this instrument, after costs." % (expectancy, samples),
-                [Evidence("Measured expectancy", "%+.3fR" % expectancy,
-                          "back-test on this instrument", "", stamp, "strong")], 1.3))
-        elif expectancy > 0.05:
-            bull.points.append(Point(
-                "This setup has paid here",
-                "Measured expectancy of %+.3fR per trade across %d comparable "
-                "setups, after costs." % (expectancy, samples),
-                [Evidence("Measured expectancy", "%+.3fR" % expectancy,
-                          "back-test on this instrument", "", stamp, "strong")], 1.2))
+            bull.points.append(Point("Calls for a fall have not paid here", record, kept, 0.8))
+    elif expectancy < -0.10:
+        bear.points.append(Point("This setup has lost money here", record, kept, 1.3))
+    elif expectancy > 0.05:
+        bull.points.append(Point("This setup has paid here", record, kept, 1.2))
+
+
+def _per_dollar(r: float) -> str:
+    """An expectancy in R as money: what each dollar risked made or lost."""
+    cents = round(abs(r) * 100)
+    if not cents:
+        return "came out about even"
+    return "%s about %d cents for every dollar risked" % ("made" if r > 0 else "lost", cents)
 
 
 def _sentiment_points(s, bull: Case, bear: Case, stamp: str) -> None:
@@ -545,7 +541,7 @@ def _sentiment_points(s, bull: Case, bear: Case, stamp: str) -> None:
             "A catalyst just landed",
             "A high-impact headline appeared within the last three hours. Prices "
             "and levels are unreliable immediately after news.",
-            [Evidence("Fresh catalyst", "within 3 hours", s.method, "", stamp)], 0.7))
+            [Evidence("Fresh catalyst, within 3 hours", "", s.method, "", stamp)], 0.7))
 
 
 def _filing_points(filings, bull: Case, bear: Case, stamp: str,
@@ -577,7 +573,7 @@ def _filing_points(filings, bull: Case, bear: Case, stamp: str,
             "An activist has taken a stake",
             "A Schedule 13D was filed on %s, meaning a holder above 5%% intends "
             "to influence the company." % f.filed,
-            [Evidence("Schedule 13D", "filed %s" % f.filed, "SEC EDGAR",
+            [Evidence("Activist stake filing", f.form, "SEC EDGAR",
                       f.index_url, f.filed)], 0.9))
 
     annual = [f for f in recent if f.form in ("10-K", "20-F", "40-F")]
@@ -588,7 +584,7 @@ def _filing_points(filings, bull: Case, bear: Case, stamp: str,
             "Recent annual report available",
             "The %s filed %s is the primary source for anything above. Read the "
             "risk factors before acting on any of it." % (f.form, f.filed),
-            [Evidence("Annual report", "%s filed %s" % (f.form, f.filed),
+            [Evidence("Annual report", f.form,
                       "SEC EDGAR", f.index_url, f.filed, "strong")], 0.0))
 
 
@@ -774,8 +770,8 @@ def review(stored: Dict, current_price: float) -> Dict:
 # What a closed thesis can be recorded as. Deliberately four options, not two:
 # forcing every call into right or wrong is what turns a record into a story.
 OUTCOMES = {
-    "right":     "Right. The reasoning held and the price followed.",
-    "wrong":     "Wrong. Worth naming which point failed.",
+    "right":     "The reasoning held and the price followed.",
+    "wrong":     "The price went against the reasoning. Worth naming which point failed.",
     "luck":      "Right for the wrong reason. The price moved, the reasoning did not hold.",
     "undecided": "Nothing to judge. Too little happened either way.",
 }

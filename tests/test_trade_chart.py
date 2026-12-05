@@ -122,7 +122,7 @@ check("a broken bar is skipped, not drawn as a spike",
 # An AVOID draws no plan: a quarter of a phone's chart was kept for its names.
 bare = charts.trade_chart(times, opens, highs, lows, closes, vols, width=340, height=260, bars=40)
 check("a chart with no levels to name runs to its right edge",
-      'x2="326"' in bare and 'x2="254"' in narrow and 'x2="326"' not in narrow)
+      'x2="326"' in bare and 'x2="244"' in narrow and 'x2="326"' not in narrow)
 check("a level of None or zero is left out",
       "Stop" not in charts.trade_chart(times, opens, highs, lows, closes, levels={"Stop": None, "Target": 0}))
 check("text is escaped", "&lt;b&gt;" in charts.trade_chart(
@@ -168,7 +168,7 @@ check("their labels do not sit on each other",
 calm = charts.trade_chart(times, opens, highs, lows, closes, calm=True)
 check("calm candles use the neutral colours only",
       "var(--gain)" not in calm and "var(--loss)" not in calm
-      and 'stroke="var(--ink-3)"' in calm and 'fill="var(--ink)"' in calm)
+      and 'stroke="var(--ink-3)"' in calm and 'fill="var(--ink-2)"' in calm)
 check("a rise's calm candle is hollow", 'fill="var(--surface)" stroke="var(--ink-3)"' in calm)
 sys_root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 _sys.path.insert(0, sys_root)

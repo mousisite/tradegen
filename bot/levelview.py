@@ -49,7 +49,7 @@ HOURLY_LOOKBACK = "60d"
 # The same stretch of an hourly analysis's own two years of bars: a coin's 60
 # days are 1,440 of them. The read is the same from these as from all of them.
 HOURLY_BARS = 1500
-WIDE_BARS, NARROW_BARS = 90, 40
+WIDE_BARS, MID_BARS, NARROW_BARS = 90, 60, 40
 MAX_MARKS = 8
 # app choice: how many recent bars the pair check compares.
 PAIR_BARS = 300
@@ -202,7 +202,7 @@ def for_analysis(result, cfg: Dict, db_path: Optional[str] = None,
      "last_flip", "last_take", "gaps", "eq", "points": [{"text", "help"}]},
      "levels": [{"name", "price", "side", "pct", "atr", "taken", "taken_at",
      "source"}], "bias": {...} | {"unavailable": "..."} | None,
-     "chart": {"wide", "narrow", ...} | {}, "calm", "notes", "pair"}.
+     "chart": {"wide", "mid", "narrow", ...} | {}, "calm", "notes", "pair"}.
 
     fetch(symbol, interval) gets other bars (default market.fetch_bars); now
     is the time for the clock strip (default: the time now). Daily analyses
@@ -697,14 +697,19 @@ def _chart(bars, s: Dict[str, np.ndarray], kind: str, days: List, calm: bool,
                   interval=bars.interval, calm=calm)
     wide = charts.trade_chart(*series, bars=WIDE_BARS, extra_levels=wide_levels, zones=zones,
                               marks=marks, bands=bands, **common)
-    narrow = charts.trade_chart(*series, width=340, height=260, bars=NARROW_BARS,
+    # A tablet gets its own: the wide one, shrunk to its card, has labels under 10px.
+    mid = charts.trade_chart(*series, width=620, height=260, bars=MID_BARS,
+                             extra_levels=wide_levels, zones=zones, marks=marks, bands=bands,
+                             **common)
+    narrow = charts.trade_chart(*series, width=300, height=260, bars=NARROW_BARS,
                                 extra_levels=narrow_levels, zones=narrow_zones, **common)
     if not wide:
         return {}
     # Told apart from the plan's chart on the same page by its own class.
     wide = wide.replace('class="chart trade"', 'class="chart trade keylevels"', 1)
+    mid = (mid or wide).replace('class="chart trade"', 'class="chart trade keylevels"', 1)
     narrow = (narrow or wide).replace('class="chart trade"', 'class="chart trade keylevels"', 1)
-    return {"wide": wide, "narrow": narrow, "as_of": as_of,
+    return {"wide": wide, "mid": mid, "narrow": narrow, "as_of": as_of,
             "gaps": bool(zones), "marks": bool(marks), "bands": bool(bands)}
 
 

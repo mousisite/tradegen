@@ -422,11 +422,11 @@ DATASETS = {
     },
     "exits": {
         "label": "Trade exits",
-        "why": "Each sale or cover with its own date, size and price, parts of "
-               "a position included. If you log trades "
-               "you really made, keep it for tax. After a share split, "
-               "quantity_traded and price_traded give it in the shares of that "
-               "day, as your broker lists it.",
+        "why": "Each sale, or buy-back of a short, with its own date, size and "
+               "price, part-sales included. If you log trades you really made, "
+               "keep it for tax. After a share split, the columns named "
+               "quantity_traded and price_traded give each sale in the shares "
+               "of that day, as your broker lists it.",
         "rows": exits,
         "count": _exit_count,
         "columns": EXIT_COLUMNS,

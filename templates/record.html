@@ -7,8 +7,8 @@
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">Forward test · scored every day</span>
   <h1>How Orenth's calls turned out</h1>
+  <p class="meta">Forward test · scored every day</p>
   <p>Each trading day Orenth makes a call on {{ popular_count }} popular stocks
     and coins and writes it down. Each call is scored when the price reaches
     its stop or its target, or after {{ method.days }} trading days if it
@@ -30,8 +30,7 @@
   </div>
 {% elif not rec.scored %}
   <div class="plainbox">
-    <span class="eyebrow">Collecting</span>
-    <p class="lead">{{ rec.total }} call{{ '' if rec.total == 1 else 's' }} written down since {{ rec.first_at|day }}.</p>
+    <p class="lead">{{ rec.total }} call{{ '' if rec.total == 1 else 's' }} written down since <span class="nowrap">{{ rec.first_at|day }}</span>.</p>
     <p class="prose">The scores start on {{ rec.counts_from|day }}, once the
       first calls are {{ rec.mature_days }} days old and every one of them has
       had its full {{ method.days }} trading days.{% if rec.early %}
@@ -43,7 +42,6 @@
   </div>
 {% else %}
   <div class="plainbox">
-    <span class="eyebrow">So far</span>
     <p class="lead">{{ rec.scored }} call{{ '' if rec.scored == 1 else 's' }} scored, {{ rec.all.open }} still waiting.</p>
     <p class="prose">{{ rec.total }} call{{ '' if rec.total == 1 else 's' }} since {{ rec.first_at|day }}. The
       scores count calls made at least {{ rec.mature_days }} days ago, every
@@ -104,7 +102,7 @@
     {# Files only on the website: inside the iPhone app a file has nowhere to
        go, and the app's one screen would show it as bare text. #}
     <div class="sechead"><h2>The latest results</h2>
-      {% if not in_app %}<a class="tail" href="{{ url_for('record_csv') }}">every call, as a file &rarr;</a>{% endif %}</div>
+      {% if not in_app %}<a class="tail" href="{{ url_for('record_csv') }}">every call, as a file<span class="arr" aria-hidden="true"></span></a>{% endif %}</div>
     <p class="prose">{% if rec.latest|length == 1 %}The call settled most
       recently{% else %}The {{ rec.latest|length }} calls settled most recently,
       including newer ones not yet in the scores{% endif %}. Each is dated by the
@@ -138,7 +136,7 @@
 {% if prints %}
   <section id="fingerprints" style="margin-top:var(--s4)">
     <div class="sechead"><h2>A fingerprint of each day's calls</h2>
-      {% if not in_app %}<a class="tail" href="{{ url_for('record_fingerprints') }}">every day's, as a file &rarr;</a>{% endif %}</div>
+      {% if not in_app %}<a class="tail" href="{{ url_for('record_fingerprints') }}">every day's, as a file<span class="arr" aria-hidden="true"></span></a>{% endif %}</div>
     <p class="prose">Once a day is over, the calls written down that day get a
       fingerprint: a SHA-256 hash of each call's stock, what it said, its
       price, stop and target, how many days it runs and when it was written.

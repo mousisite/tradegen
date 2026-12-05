@@ -4,7 +4,7 @@
   <span class="nm">{{ v.name }}</span>
   {% if v.action and not stale_check(v) %}
     <span class="chip {{ 'long' if v.action == 'BUY' else 'short' if v.action == 'SHORT'
-         else 'hold' if v.action == 'WAIT' else 'mute' }}">{{ v.action }}</span>
+         else 'hold' if v.action == 'WAIT' else 'fall' if v.fall else 'mute' }}">{{ v.action }}</span>
   {% else %}
     <span class="chip mute">checking</span>
   {% endif %}

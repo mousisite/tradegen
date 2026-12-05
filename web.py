@@ -807,9 +807,14 @@ def _no_prices(exc: DataError, symbol: str = "", status: int = 404,
 
 
 def _locked(headline: str, detail: str, examples=True):
-    """The page a visitor sees when they reach past what the example can do."""
+    """The page a visitor sees when they reach past what the example can do.
+
+    The bars mark the page it was asked from, as that page marks itself: the
+    visitor never left it. Analyse and Research are both under Analyse.
+    """
     return render_template(
         "locked.html", headline=headline, detail=detail,
+        active="home" if request.endpoint in ("analyse", "research") else request.endpoint,
         next_url=request.full_path,
         back_url=_referrer_path() if request.referrer else url_for("index"),
         examples=demo_mod.SYMBOLS if examples else ())
@@ -1346,7 +1351,20 @@ def _money(value):
 @app.template_filter("pct")
 def _pct(value, digits=0):
     number = _number(value)
-    return "%.*f%%" % (digits, number * 100) if number is not None else "-"
+    if number is None:
+        return "-"
+    # -0.004 rounds to zero, and "-0%" reads as a fall that is not there.
+    return "%.*f%%" % (digits, round(number * 100, digits) or 0.0)
+
+
+@app.template_filter("pct_tone")
+def _pct_tone(number, digits=0):
+    """'gain', 'loss' or nothing for a fraction, as |pct shows it with the
+    same digits: a fall that rounds to 0.0% is not coloured as a loss."""
+    if number is None:
+        return ""
+    shown = round(float(number) * 100, digits)
+    return "gain" if shown > 0 else "loss" if shown < 0 else ""
 
 
 @app.template_filter("big")
@@ -1455,7 +1473,9 @@ def _ago(ts):
     if secs < 60:
         return "just now"
     if secs < 3600:
-        return "%dm ago" % (secs // 60)
+        # Spelled out: in capitals "58m" reads 58M, which on a money page is
+        # 58 million.
+        return "%d min ago" % (secs // 60)
     if secs < 86400:
         return "%dh ago" % (secs // 3600)
     return "%dd ago" % (secs // 86400)
@@ -1950,8 +1970,9 @@ def analyse():
                            "With one, you can ask about any stock or coin.")
         if interval != "1d":
             return _locked("Create an account to change the timeframe",
-                           "The example shows daily bars. With an account you "
-                           "can look at any timeframe.")
+                           "The example looks at prices one day at a time. With "
+                           "an account you can pick any timeframe, down to "
+                           "every 5 minutes.")
 
     cfg = _cfg()
     # Within what Settings allows, or not at all: nan, a minus sign or a risk
@@ -2091,7 +2112,9 @@ def _trade_chart(result, calm: bool = False) -> Dict:
               bars.volume)
     try:
         wide = charts_mod.trade_chart(*series, **drawn)
-        narrow = charts_mod.trade_chart(*series, width=340, height=260, bars=40,
+        # A tablet's, as the wide one shrunk to its card has labels under 10px.
+        mid = charts_mod.trade_chart(*series, width=620, height=260, bars=60, **drawn)
+        narrow = charts_mod.trade_chart(*series, width=300, height=260, bars=40,
                                         **drawn)
     except Exception:
         # A chart that cannot be drawn must not cost the person the analysis.
@@ -2099,7 +2122,7 @@ def _trade_chart(result, calm: bool = False) -> Dict:
         return {}
     if not wide:
         return {}
-    return {"wide": wide, "narrow": narrow or wide, "as_of": as_of,
+    return {"wide": wide, "mid": mid or wide, "narrow": narrow or wide, "as_of": as_of,
             "levels": bool(levels), "words": charts_mod.bar_words(bars.interval),
             "intraday": charts_mod.bar_words(bars.interval) != "daily"}
 
@@ -3043,10 +3066,12 @@ def _trade_picture(trade) -> Dict:
                                       bars=end - start, **size, **drawn)
     try:
         out["wide"] = draw(40, 15, 160)
-        out["narrow"] = draw(15, 6, 50, width=340, height=260) or out["wide"]
+        # A tablet's, as the wide one shrunk to its card has labels under 10px.
+        out["mid"] = draw(25, 10, 100, width=620, height=260) or out["wide"]
+        out["narrow"] = draw(15, 6, 50, width=300, height=260) or out["wide"]
     except Exception:
         app.logger.exception("Could not draw the picture of trade %s", trade["id"])
-        out["wide"] = out["narrow"] = ""
+        out["wide"] = out["mid"] = out["narrow"] = ""
     if not out["wide"]:
         out["note"] = (out["note"] + " " if out["note"] else "") + (
             "There are too few prices around it to draw.")
@@ -3582,8 +3607,9 @@ def research():
                            "With one, you can ask about any stock or coin.")
         if interval != "1d":
             return _locked("Create an account to change the timeframe",
-                           "The example shows daily bars. With an account you "
-                           "can look at any timeframe.")
+                           "The example looks at prices one day at a time. With "
+                           "an account you can pick any timeframe, down to "
+                           "every 5 minutes.")
 
 
     if not _allowance_left(symbol, exact):
@@ -5684,7 +5710,7 @@ def offline():
     base.html, which carries the person's name and menu.
     """
     body = app.jinja_env.get_template("offline.html").render(
-        light=webapp_mod.LIGHT, dark=webapp_mod.DARK)
+        dark=webapp_mod.DARK)
     return Response(body, mimetype="text/html",
                     headers={"Cache-Control": "no-cache"})
 
@@ -5879,9 +5905,10 @@ def ideas():
     asked = (request.args.get("market") or request.args.get("horizon")
              or request.args.get("risk"))
     if g.demo and asked and horizon == "short":
-        return _locked("Create an account to scan for short holds",
-                       "The example scans daily bars. With an account you "
-                       "can scan for holds of a few days on hourly bars.",
+        return _locked("Create an account to find trades you hold for days",
+                       "The example looks at prices one day at a time. Trades "
+                       "you hold for a few days need them hour by hour, and "
+                       "an account can do that.",
                        examples=False)
     if asked:
         try:

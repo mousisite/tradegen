@@ -62,9 +62,9 @@ FILTERS: Dict[str, Dict] = {
                        "label": "Market cap at most", "unit": "usd"},
     "volume_min": {"field": "volume", "op": ">=", "label": "Volume at least", "unit": ""},
     "change_min": {"field": "change_pct", "op": ">=",
-                   "label": "Up at least", "unit": "pct"},
+                   "label": "Up today at least", "unit": "pct"},
     "change_max": {"field": "change_pct", "op": "<=",
-                   "label": "Up at most", "unit": "pct"},
+                   "label": "Up today at most", "unit": "pct"},
     "pe_max": {"field": "pe", "op": "<=", "label": "P/E at most", "unit": "x"},
     "pe_min": {"field": "pe", "op": ">=", "label": "P/E at least", "unit": "x"},
     "dividend_min": {"field": "dividend_yield", "op": ">=",
@@ -180,7 +180,9 @@ def _from_quote(q: Dict) -> Candidate:
         off_high = (high52 - price) / high52
     return Candidate(
         symbol=q.get("symbol", ""),
-        name=q.get("shortName") or q.get("longName") or "",
+        # The long name first: Yahoo cuts the short one at about 31
+        # letters, mid-word ("Canadian Natural Resources Limi").
+        name=q.get("longName") or q.get("shortName") or "",
         price=price,
         change_pct=(q.get("regularMarketChangePercent") or 0) / 100.0
         if q.get("regularMarketChangePercent") is not None else None,

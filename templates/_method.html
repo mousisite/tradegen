@@ -10,8 +10,11 @@
       {{ method.stop }} ATR away, target {{ method.target }} ATR away, closed
       after {{ method.days }} trading days if it hit neither. ATR is how much
       the price usually moves in a day. <b>Days tested</b> counts those trades.</li>
-    <li><b>Worked</b> means it reached the target before the stop. If both
-      were touched on the same day, we count it as a loss.</li>
+    <li><b>Hit rate</b> is the share of those trades that reached the target
+      before the stop (<b>Worked</b>, on each strategy's page, counts them). A
+      trade that hit neither in {{ method.days }} trading days is not a hit,
+      even if it ended ahead. If both were touched on the same day, we count it
+      as a loss.</li>
     <li>Costs come off every trade: {{ method.equity }}% a round trip for
       stocks, {{ method.crypto }}% for crypto.</li>
     <li><b>Kept a trade</b> is in R, the amount risked. +0.10R means 10 cents

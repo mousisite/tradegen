@@ -391,16 +391,17 @@
       <div class="f"><div class="k">Hit rate</div>
         <div class="v fig">{{ summary.hit_rate|pct }}</div>
         <div class="n">{{ summary.wins }} won · {{ summary.losses }} lost{% if summary.scratches %} · {{ summary.scratches }} even{% endif %}</div></div>
-      <div class="f"><div class="k">Expectancy</div>
+      <div class="f"><div class="k">Average per trade</div>
         <div class="v fig {{ 'gain' if summary.expectancy_r > 0 else 'loss' if summary.expectancy_r < 0 }}">
-          {{ summary.expectancy_r|signed(3) }}R</div>
-        <div class="n">per trade{% if summary.after_costs %}, after costs{% endif %}</div></div>
+          {{ summary.expectancy_r|signed(2) }}R</div>
+        {% if summary.after_costs %}<div class="n">after costs</div>{% endif %}</div>
       <div class="f"><div class="k">Total</div>
         <div class="v fig {{ 'gain' if summary.total_r > 0 else 'loss' if summary.total_r < 0 }}">
           {{ summary.total_r|signed(2) }}R</div>
         <div class="n">{{ summary.pnl|money }} cash</div></div>
       <div class="f"><div class="k">Worst drawdown</div>
-        <div class="v fig">{{ "%.2f"|format(summary.max_drawdown_r) }}R</div></div>
+        <div class="v fig">{{ "%.2f"|format(summary.max_drawdown_r) }}R</div>
+        <div class="n">deepest fall from a high</div></div>
     </div>
     {% if summary.trades < 30 %}
       <p class="prose" style="margin-top:var(--s3)">
@@ -424,7 +425,7 @@
         {% for t in open_trades %}
           <tr>
             <td><b>{{ t['symbol'] }}</b></td>
-            <td data-label="Side"><span class="chip {{ 'long' if t['direction'] > 0 else 'short' }}">
+            <td data-label="Side"><span class="chip mute">
               {{ 'Long' if t['direction'] > 0 else 'Short' }}</span></td>
             <td class="r fig" data-label="Entry">{{ t['entry']|price(t['stop_now'], t['target1']) }}</td>
             <td class="r fig loss" data-label="Stop">{{ t['stop_now']|price(t['entry'], t['target1']) }}</td>

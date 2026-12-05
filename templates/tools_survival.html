@@ -6,7 +6,6 @@
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">A tool</span>
   <h1>How long would an account last?</h1>
   <p>The same results, a hundred trades at a time, risked at 0.5% up to 10% of the
     account a trade. The method stays the same; only the risk changes. Nothing you
@@ -74,18 +73,27 @@
       even on average, before any bad run.{% endif %}</p>
   <div class="card pad0">
     <div class="tablewrap">
+      {# What each figure is a share of goes in the column names, so a cell
+         is the figure alone; with the words beside it in the figure's own
+         letters, "106% of the start" broke in two on a phone. There the
+         names are short enough for one line, and the words under the table
+         say the rest. #}
       <table class="stack">
-        <thead><tr><th>Risk a trade</th><th class="r">Typical end</th>
-          <th class="r">Fell 20% from a high</th><th class="r">Fell 50% from a high</th>
-          <th class="r">Ended at zero</th></tr></thead>
+        <thead>
+          <tr><th rowspan="2" style="vertical-align:bottom">Risk a trade</th>
+            <th class="r" rowspan="2" style="vertical-align:bottom">Typical end, % of start</th>
+            <th colspan="3">% of runs</th></tr>
+          <tr><th class="r">Fell 20% from a high</th><th class="r">Fell 50% from a high</th>
+            <th class="r">Hit zero</th></tr>
+        </thead>
         <tbody>
         {% for row in result.rows %}
           <tr>
-            <td><b>{{ '%g'|format(row.risk) }}%</b></td>
-            <td class="r fig {{ 'gain' if row.median_end > 1 else 'loss' if row.median_end < 1 }}" data-label="Typical end">{{ '%.0f'|format(row.median_end * 100) }}% of the start</td>
-            <td class="r fig" data-label="Fell 20% from a high">{{ '%.0f'|format(row.fall20 * 100) }}% of runs</td>
-            <td class="r fig" data-label="Fell 50% from a high">{{ '%.0f'|format(row.fall50 * 100) }}% of runs</td>
-            <td class="r fig" data-label="Ended at zero">{{ '%.0f'|format(row.ruined * 100) }}% of runs</td>
+            <td class="wide fig" data-label="Risk a trade"><b>{{ '%g'|format(row.risk) }}%</b></td>
+            <td class="r fig {{ 'gain' if row.median_end > 1 else 'loss' if row.median_end < 1 }}" data-label="Typical end">{{ '%.0f'|format(row.median_end * 100) }}%</td>
+            <td class="r fig" data-label="Fell 20%">{{ '%.0f'|format(row.fall20 * 100) }}%</td>
+            <td class="r fig" data-label="Fell 50%">{{ '%.0f'|format(row.fall50 * 100) }}%</td>
+            <td class="r fig" data-label="Hit zero">{{ '%.0f'|format(row.ruined * 100) }}%</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -97,16 +105,20 @@
     These runs draw each trade on its own, like shuffling a deck. Real losses tend to
     come in bunches, when the market stops suiting a method, so real losing runs are
     usually longer and real falls deeper than these.</p>
-  <p class="prose" style="margin-top:var(--s2)">"Typical end" is the middle run: half
-    ended above it and half below. Each trade risks the share of what the account
-    holds at the time. TJR's video "How To Start Day Trading In 2026" warns against
-    risking 5, 10 or 20% a trade (5:40:57); the rows for 5% and 10% show what those
-    risks do on these numbers.</p>
+  <p class="prose" style="margin-top:var(--s2)">"Typical end" is where the middle run
+    ended, as a share of the start: half ended above it and half below. "Fell 20%"
+    and "Fell 50%" are the share of runs that at some point fell that far below their
+    highest, and "Hit zero" the share left with nothing. Each trade risks the share
+    of what the account holds at the time. TJR's video "How To Start Day Trading In
+    2026" warns against risking 5, 10 or 20% a trade (5:40:57); the rows for 5% and
+    10% show what those risks do on these numbers.</p>
 </section>
 {% endif %}
 
 <p class="prose" style="margin-top:var(--s4)">Arithmetic on the numbers given, not
-  advice about what to trade. See also <a href="{{ url_for('size_tool') }}">how big a
-  position</a>.</p>
+  advice about what to trade.</p>
+<div style="margin-top:var(--s2)">
+  <a class="btn quiet sm" href="{{ url_for('size_tool') }}">How big a position</a>
+</div>
 
 {% endblock %}

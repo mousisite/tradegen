@@ -608,7 +608,7 @@ try:
     mark, pos, said, told = four("ZZJ")
     check("and a fall through it, live, is a hit for all four",
           mark["status"] == "past stop" and pos.breached and "PAST STOP" in said
-          and len(told) == 1 and "is at 113, past the trailing stop of 114" in told[0].message,
+          and len(told) == 1 and "is at 113.00, past the trailing stop of 114.00" in told[0].message,
           (mark.get("status"), pos.breached, said, [f.message for f in told]))
     BARS["ZZJ"] = done
     row = conn.execute("SELECT * FROM trades WHERE id=?", (tj,)).fetchone()
@@ -636,9 +636,9 @@ try:
     BARS["ZZJ2"] = done
     told = [f for f in alerts.check_stops(conn)["fired"] if f.trade_id == tj2]
     check("a crossing the journal saw is told by the notice once the day is done",
-          len(told) == 1 and "traded at 113 on" in told[0].message
-          and "past the trailing stop of 114" in told[0].message
-          and "is at 116 now" in told[0].message, [f.message for f in told])
+          len(told) == 1 and "traded at 113.00 on" in told[0].message
+          and "past the trailing stop of 114.00" in told[0].message
+          and "is at 116.00 now" in told[0].message, [f.message for f in told])
 
     # An hourly trade is read on its own hourly bars by all four. Yesterday's
     # high at 10:30 trailed the stop up to 106.7, and the 14:30 bar's low of
@@ -666,8 +666,8 @@ try:
           and close(mark["touched_stop"], 106.7) and pos.breached
           and close(pos.touched, 106.0) and close(pos.touched_stop, 106.7)
           and "STOP HIT" in said and len(told) == 1
-          and "traded at 106 on" in told[0].message
-          and "past the trailing stop of 106.7" in told[0].message,
+          and "traded at 106.00 on" in told[0].message
+          and "past the trailing stop of 106.70" in told[0].message,
           (mark.get("status"), pos.breached, pos.touched, said, [f.message for f in told]))
     routine = workflows.RunReport(name="positions", started=0, finished=0)
     workflows._check_positions(conn, web.config_mod.load(harness.CFG_PATH), routine,
@@ -705,7 +705,7 @@ try:
     mark, pos, said, told = four("ZZQ5")
     check("a fixed stop crossed inside a five-minute trade: all four say so",
           mark["status"] == "past stop" and close(mark["touched"], 94.0) and pos.breached
-          and "STOP HIT" in said and len(told) == 1 and "traded at 94 on" in told[0].message,
+          and "STOP HIT" in said and len(told) == 1 and "traded at 94.00 on" in told[0].message,
           (mark.get("status"), pos.breached, said, [f.message for f in told]))
     kept = conn.execute("SELECT trail_hit_ts, trail_hit_price, trail_hit_stop FROM trades "
                         "WHERE id=?", (tq5,)).fetchone()
@@ -747,7 +747,7 @@ try:
     check("paper.py opens a trade that trails", code == 0 and close(tp["trail_pct"], 0.05)
           and "trails 5% behind the best price" in said, said)
     code, said = cli("close", tp["id"], "--price", 110, "--qty", 4)
-    check("and closes part of it", code == 0 and "4 closed at 110, 6 still open" in said, said)
+    check("and closes part of it", code == 0 and "4 closed at 110.00, 6 still open" in said, said)
     code, said = cli("list")
     check("its list shows what is left", "6 of 10" in said, said)
     code, said = cli("open", "ZZWRONG", "--entry", 100, "--stop", 90, "--target", 95)
@@ -908,10 +908,10 @@ try:
     part = db.exits_for(conn, [tz])[tz]
     check("close --today turns today's shares into the ones opened with",
           code == 0 and close(part[0]["price"], 1010.0) and close(part[0]["quantity"], 1.0)
-          and "101 in today's shares is 1,010 in the shares you opened with" in said, said)
+          and "101.00 in today's shares is 1,010.00 in the shares you opened with" in said, said)
     code, said = cli("close", tz, "--price", 1020)
     check("and the last part closes it, saying so", code == 0
-          and "closed in 2 parts at 1,015 on average" in said, said)
+          and "closed in 2 parts at 1,015.00 on average" in said, said)
     sold = [x for x in csv.DictReader(io.StringIO(export.build(conn, "exits", "csv",
                                                                user=1)["body"]))
             if x["symbol"] == "ZZQ2"]
@@ -972,12 +972,12 @@ try:
           and r.headers["Location"].endswith("/trades"), r.headers.get("Location"))
     body = flat(text(c.get(r.headers["Location"])))
     check("which says what was recorded",
-          "Recorded: 20 of ZZT closed at 108. 40 of it is still open." in body)
+          "Recorded: 20 of ZZT closed at 108.00. 40 of it is still open." in body)
     check("once", "Recorded:" not in text(c.get("/trades")))
     check("and only to the person who closed it: a link cannot put it there",
           "Recorded:" not in text(c.get("/trades?exited=%d&said=Recorded" % tt["id"])))
     check("and shows what is left", "40 of 60 still open" in body
-          and "20 closed at 108, +160.00" in body, body[body.index("<b>ZZT</b>"):][:600])
+          and "20 closed at 108.00, +160.00" in body, body[body.index("<b>ZZT</b>"):][:600])
     r = c.post("/trades/close", data={"trade_id": tt["id"], "price": "108", "quantity": "20",
                                       "reason": "target", "left": "60.0"})
     check("pressing Close twice closes one part, and says why nothing more was",
@@ -1042,7 +1042,7 @@ try:
           'name="price" step="any" required placeholder="price" value="101"' in cell
           and '<option value="today" selected>today\'s shares</option>' in cell
           and '<option value="opened">shares opened with</option>' in cell, cell[:1500])
-    check("with the split shown beside the price", "quoted 101 today, after a 10-for-1 split"
+    check("with the split shown beside the price", "quoted 101.00 today, after a 10-for-1 split"
           in cell)
     check("and the page says how a typed price is read",
           "say which shares the price you type is in" in flat(body))
@@ -1053,7 +1053,7 @@ try:
           r.status_code == 302 and len(part) == 1 and close(part[0]["price"], 1010.0)
           and close(part[0]["quantity"], 1.0), [dict(x) for x in part])
     check("and the journal says so, both ways, so the conversion can be checked",
-          "Recorded: 10 of today's ZZS shares at 101, which is 1 at 1,010 in the shares "
+          "Recorded: 10 of today's ZZS shares at 101.00, which is 1 at 1,010.00 in the shares "
           "you opened with. 1 of those is still open."
           in html.unescape(flat(text(c.get("/trades")))))
     r = c.post("/trades/close", data={"trade_id": ts_, "price": "1020", "shares": "opened",
@@ -1064,7 +1064,7 @@ try:
           and close(row["r_multiple"], (10 + 20) / 2 / 50.0) and close(row["pnl"], 30.0),
           dict(row))
     check("the journal then says it closed in two parts",
-          "Closed ZZS in 2 parts at 1,015 on average in the shares you opened with: "
+          "Closed ZZS in 2 parts at 1,015.00 on average in the shares you opened with: "
           "+0.30R on the whole position." in flat(text(c.get(r.headers["Location"]))))
 
     # A split that cannot be checked just now: nothing is written.
@@ -1105,20 +1105,23 @@ try:
                           start=start)
     body = flat(text(c.get("/")))
     check("the front page names a crossed trailing stop at the level it was crossed",
-          "<b>ZZF</b> long: traded through its trailing stop of 104.5 at 104.4" in body,
+          "<b>ZZF</b> long: traded through its trailing stop of 104.50 at 104.40" in body,
           body[body.find("ZZF") - 100:][:400])
     check("and so does it for an hourly trade, and for a crossing kept from when it was seen",
-          "<b>ZZK</b> long: traded through its trailing stop of 106.7 at 106" in body
-          and "<b>ZZJ</b> long: traded through its trailing stop of 114 at 113" in body,
+          "<b>ZZK</b> long: traded through its trailing stop of 106.70 at 106.00" in body
+          and "<b>ZZJ</b> long: traded through its trailing stop of 114.00 at 113.00" in body,
           [body[body.find(s) - 20:][:200] for s in ("<b>ZZK</b>", "<b>ZZJ</b>")])
     page = flat(text(c.get("/portfolio")))
-    check("as does the portfolio page",
-          "Stop breached on ZZK: it traded through its trailing stop of 106.7" in page
-          and "Stop breached on ZZJ: it traded through its trailing stop of 114" in page)
+    check("as does the portfolio page, once, in its box at the top",
+          "<b>ZZK</b> traded through its trailing stop of 106.70" in page
+          and "<b>ZZJ</b> traded through its trailing stop of 114.00" in page
+          and "Stop breached on ZZK" not in page and "Stop breached on ZZJ" not in page,
+          [page[page.find(s) - 20:][:200] for s in ("<b>ZZK</b>", "<b>ZZJ</b>")])
     check("both of them a fixed stop crossed in a five-minute trade, from what was kept",
-          "<b>ZZQ5</b> long: traded through its stop of 95 at 94" in body
-          and "Stop breached on ZZQ5: it traded through its stop of 95" in page,
-          [body[body.find("<b>ZZQ5</b>") - 20:][:200]])
+          "<b>ZZQ5</b> long: traded through its stop of 95.00 at 94.00" in body
+          and "<b>ZZQ5</b> traded through its stop of 95.00" in page
+          and "Stop breached on ZZQ5" not in page,
+          [body[body.find("<b>ZZQ5</b>") - 20:][:200], page[page.find("<b>ZZQ5</b>") - 20:][:200]])
 
     # A currency pair's price, its stop and where its trail began, all three
     # 1.084 to the usual decimals: "at 1.084, past its trailing stop of 1.084".
@@ -1174,7 +1177,7 @@ try:
         told = [f for f in alerts.check_stops(conn)["fired"] if f.trade_id == tid]
         check("a crossing only %s saw is kept: the journal and the notice count it" % where,
               tuple(kept) == (120.0, 113.0, 114.0) and mark["status"] == "past stop"
-              and len(told) == 1 and "traded at 113 on" in told[0].message,
+              and len(told) == 1 and "traded at 113.00 on" in told[0].message,
               (tuple(kept), mark.get("status"), [f.message for f in told]))
 
     # Its table of open positions shows the stop in force, which a trail
@@ -1199,12 +1202,12 @@ try:
     trailed_then_part_closed("ZZM", 90.0, 600.0, [102, 104], [100, 101], live=103)
     cells = front_row("ZZM")
     check("the front page's open positions show the trailed stop, and the risk on what is left",
-          cells[:4] == ["ZZM", "Long", "100", "98.8"] and cells[5] == "24.00", cells)
+          cells[:4] == ["ZZM", "Long", "100.00", "98.80"] and cells[5] == "24.00", cells)
     trailed_then_part_closed("ZZM2", 95.0, 300.0, [110, 120, 130, 129], [104, 114, 124, 126],
                              live=128)
     cells = front_row("ZZM2")
     check("and nothing at risk once the trail has carried the stop past the entry",
-          cells[3] == "123.5" and cells[5] == "0.00", cells)
+          cells[3] == "123.50" and cells[5] == "0.00", cells)
     page = text(c.get("/portfolio"))
     check("and so does the portfolio", "traded through its trailing stop of" in flat(page)
           and "ZZF" in page)

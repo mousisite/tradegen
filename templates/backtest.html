@@ -12,8 +12,8 @@
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow">Strategy test · {{ info.family.replace('_', ' ') }}</span>
   <h1>Does {{ asked }} work?</h1>
+  <p class="meta"><a href="{{ url_for('backtests') }}">Strategy tests</a> · {{ info.family.replace('_', ' ') }}</p>
   <p>{{ info.description }}.{% if not intraday %} Tested on every popular stock
     and coin, with real trading costs taken off.{% endif %}</p>
   {% if strategy in trial_names %}
@@ -57,7 +57,6 @@
   </div>
 {% else %}
   <div class="plainbox">
-    <span class="eyebrow">The short answer</span>
     <p class="lead">{% if summary.verdict == 1 %}After costs, it kept money, by
       more than its margin of error.{% elif summary.verdict == -1 %}After costs,
       it lost money, by more than its margin of error.{% elif summary.verdict == 0 %}After
@@ -68,7 +67,7 @@
     <p class="prose">{{ 'On the' if summary.tested == 1 else 'Across the' }} {{ on_how_many }} it has enough trades on,
       a trade averaged
       <span class="fig {{ 'gain' if summary.verdict == 1 else 'loss' if summary.verdict == -1 }}">{{ summary.kept|signed(2) }}R</span>{% if summary.se is not none %},
-      give or take {{ '%.2f'|format(2 * summary.se) }}R{% endif %}.
+      give or take <span class="fig">{{ '%.2f'|format(2 * summary.se) }}R</span>{% endif %}.
       {% if summary.tested > 1 %}It kept money on {{ summary.paid }} of the {{ summary.tested }}.{% endif %}</p>
     <p class="prose">It took a pretend trade on {{ "{:,}".format(summary.n) }}
       days{% if summary.separate < summary.n %}, worth about
@@ -81,26 +80,29 @@
         {{ (summary.long_share if buys else 1 - summary.long_share)|pct(0) }} of its
         trades, so set it beside <b>{{ 'buying' if buys else 'shorting' }} on
         every tested day</b> of the same stocks, weighted the same way, which
-        kept <b>{{ (summary.base if buys else summary.short_base)|signed(2) }}R</b>.
+        kept <b class="fig">{{ (summary.base if buys else summary.short_base)|signed(2) }}R</b>.
         {{ 'Shorting' if buys else 'Buying' }} on every one kept
-        {{ (summary.short_base if buys else summary.base)|signed(2) }}R.</p>
+        <span class="fig">{{ (summary.short_base if buys else summary.base)|signed(2) }}R</span>.</p>
     {% elif summary.base is not none %}
       <p class="prose">Buying on every tested day of the same stocks, weighted
-        the same way, kept {{ summary.base|signed(2) }}R.</p>
+        the same way, kept <span class="fig">{{ summary.base|signed(2) }}R</span>.</p>
     {% endif %}
     {% if summary.index is not none %}
       <p class="prose">Holding the index instead, the same money for
         {{ method.days }} trading days from each tested day of the same
         stocks, after the same costs and weighted the same way, kept
-        {{ summary.index|signed(2) }}R a trade. The index is
+        <span class="fig">{{ summary.index|signed(2) }}R</span> a trade. The index is
         {% if 'SPY' in summary.indexes %}SPY, a fund holding the S&amp;P
         500{% if 'BTC-USD' in summary.indexes %}, for the stocks, and Bitcoin for
         the coins{% endif %}{% else %}Bitcoin{% endif %}.</p>
     {% endif %}
   </div>
 
-  <div class="card pad0" style="margin-top:var(--s3)">
-    <div class="tablewrap">
+  {# Folded, as the lessons fold theirs: open on a phone, the rows ran some
+     10,000 pixels before How we tested. The answer above gives the totals. #}
+  <details class="card" style="margin-top:var(--s3)">
+    <summary>Every stock and coin ({{ results|length }})</summary>
+    <div class="tablewrap" style="margin-top:var(--s2)">
       <table class="stack">
         <thead><tr>
           <th>Instrument</th><th class="r">Kept a trade</th>
@@ -125,7 +127,7 @@
         </tbody>
       </table>
     </div>
-  </div>
+  </details>
 {% endif %}
 
 {% include "_lab_box.html" %}
@@ -134,7 +136,7 @@
 {% if kin %}
 <section style="margin-top:var(--s4)">
   <div class="sechead"><h2>Other {{ info.family.replace('_', ' ') }} strategies</h2>
-    <a class="tail" href="{{ url_for('backtests') }}">all of them &rarr;</a></div>
+    <a class="tail" href="{{ url_for('backtests') }}">all of them<span class="arr" aria-hidden="true"></span></a></div>
   <ul class="list">
     {% for k in kin %}
       <li><a href="{{ url_for('backtest_page', name=strategy_slug(k)) }}">Does {{ asked_of(k) }} work?</a></li>

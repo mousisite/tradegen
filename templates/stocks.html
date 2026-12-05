@@ -9,13 +9,22 @@
   <h1>Popular stocks and crypto, checked daily</h1>
   <p>Buy, wait or avoid, from how often the same setup worked in tests on
     past prices. Tap one to see the numbers.</p>
+  <p class="prose"><a href="#crypto">Jump to crypto<span class="arr" aria-hidden="true"></span></a></p>
 </div>
 
-<ul class="verdicts">
-  {% for v in rows %}
-    {% include "_verdict_row.html" %}
-  {% endfor %}
-</ul>
+{# Stocks, then coins, each under its own heading. As one list a coin
+   was row 40, three phone screens down, with nothing to say where the
+   coins began. #}
+{% for title, key, coins in [("Stocks and funds", "stocks", false), ("Crypto", "crypto", true)] %}
+<section id="{{ key }}">
+  <div class="sechead"><h2>{{ title }}</h2></div>
+  <ul class="verdicts">
+    {% for v in rows if v.symbol.endswith('-USD') == coins %}
+      {% include "_verdict_row.html" %}
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
 
 <section class="card closing" style="margin-top:var(--s4)">
   <p class="lead">Not on the list? Analyse any stock or coin.</p>

@@ -2,7 +2,7 @@
   "appId": "app.orenth.ios",
   "appName": "Orenth",
   "webDir": "www",
-  "backgroundColor": "#f4f3ee",
+  "backgroundColor": "#000000",
   "server": {
     "url": "https://orenth.app",
     "errorPath": "offline.html",
@@ -16,7 +16,7 @@
     "SplashScreen": {
       "launchAutoHide": true,
       "launchShowDuration": 800,
-      "backgroundColor": "#f4f3ee",
+      "backgroundColor": "#000000",
       "showSpinner": false
     },
     "StatusBar": {

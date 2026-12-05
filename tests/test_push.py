@@ -1399,7 +1399,7 @@ try:
                                  "any"), m)
     css = open(_os.path.join(ROOT, "static", "style.css"), encoding="utf-8").read()
     check("in the site's own colours", m["background_color"] in css
-          and m["theme_color"] in css and m["background_color"] == "#191817")
+          and m["theme_color"] in css and m["background_color"] == "#000000")
     check("as a finance app", m["categories"] == ["finance"])
     purposes = {(i["purpose"], i["sizes"]) for i in m["icons"]}
     check("with icons for any shape and maskable ones, at 192 and 512",
@@ -1515,17 +1515,17 @@ try:
 
     home = c.get("/").data.decode("utf-8")
     check("every page links the manifest", 'rel="manifest" href="/manifest.webmanifest"' in home)
-    check("and colours the browser bar for each theme",
-          'media="(prefers-color-scheme: light)" content="#f4f3ee"' in home
-          and 'media="(prefers-color-scheme: dark)" content="#191817"' in home)
+    check("and colours the browser bar the page's own black",
+          '<meta name="theme-color" content="#000000">' in home
+          and "prefers-color-scheme" not in home)
     check("draws under a notch, kept clear by the CSS", "viewport-fit=cover" in home
           and "env(safe-area-inset-top" in css)
     check("names itself on an iPhone's home screen",
           'name="apple-mobile-web-app-title" content="Orenth"' in home
           and 'name="apple-mobile-web-app-capable" content="yes"' in home
           and 'name="mobile-web-app-capable" content="yes"' in home)
-    check("keeps the iPhone's status bar readable on the light theme",
-          'name="apple-mobile-web-app-status-bar-style" content="default"' in home)
+    check("runs the page under the iPhone's status bar, its clock white over the black",
+          'name="apple-mobile-web-app-status-bar-style" content="black-translucent"' in home)
     check("registers the worker after load, and never inside the iPhone app",
           "'serviceWorker' in navigator && !window.Capacitor" in home
           and "navigator.serviceWorker.register('/sw.js'" in home)
@@ -1567,7 +1567,7 @@ try:
                     for x in range(size) for y in range(size)
                     if max(abs(a - b_) for a, b_ in zip(px[x, y], ground)) > 24)
         check("the %dpx maskable icon fills the square with the dark ground" % size,
-              corners == {(25, 24, 23)}, corners)
+              corners == {(0, 0, 0)}, corners)
         check("and keeps the mark inside the 40%% safe circle (%.0f%%)" % (100 * reach / size),
               reach <= 0.40 * size)
     badge = Image.open(_os.path.join(ROOT, "static", "badge-96.png"))

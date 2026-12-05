@@ -249,7 +249,7 @@ r = visitor.get("/tools/survival?hit=150")
 check("a hit rate over 100% is said plainly", "more than 0% and less than 100%" in flat(r))
 page = flat(visitor.get("/tools/size?entry=10&stop=16"))
 check("a short that cannot make 2R says so, and shows no price below zero",
-      "At 4 the trade makes 1R" in page and "A short from here cannot make 2R" in page
+      "At 4.00 the trade makes 1R" in page and "A short from here cannot make 2R" in page
       and "at -2" not in page, page)
 check("the dollars a point read as money", "Micro E-mini Dow, $0.50 a point" in page
       and "$1,000 a point" in page and "$0.5 a" not in page, page)

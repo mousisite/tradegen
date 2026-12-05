@@ -3,15 +3,22 @@
 {# A "?" beside each figure a newcomer may not know, worded in plain.HELP. #}
 {% from "_help.html" import help, help_list with context %}
 {% block title %}{{ r.bars.symbol }} · Orenth{% endblock %}
-{# The trade chart comes drawn twice. Shrunk to a phone, the wide drawing's
-   labels would be a few pixels tall, so a phone gets the narrow one: fewer
-   candles, drawn larger. #}
+{# The trade chart comes drawn three times, and a screen gets the one drawn
+   for about its width. A drawing's labels shrink with it: the wide one shrunk
+   to a tablet has labels under 10px, and to a phone a few pixels. So a tablet
+   and a phone get fewer candles, drawn larger. #}
 {% block head_extra %}{% if chart and chart.wide %}<style>
   .tradechart .chart { max-height: 380px; }
-  .tradechart .narrow { display: none; }
-  @media (max-width: 600px) {
+  .tradechart .mid, .tradechart .narrow { display: none; }
+  @media (max-width: 1000px) {
     .tradechart .wide { display: none; }
+    .tradechart .mid { display: block; }
+  }
+  @media (max-width: 700px) {
+    .tradechart .mid { display: none; }
     .tradechart .narrow { display: block; }
+  }
+  @media (max-width: 600px) {
     .tradechart .chart { max-height: none; }
   }
 </style>{% endif %}{% if extras and extras.structure %}<style>
@@ -23,10 +30,16 @@
   .pricedoing details.card[open] > summary { margin-bottom: var(--s2); }
   .pricedoing tr.nowrow td { color: var(--ink-3); font-style: italic; }
   .keychart .chart { max-height: 380px; }
-  .keychart .narrow { display: none; }
-  @media (max-width: 600px) {
+  .keychart .mid, .keychart .narrow { display: none; }
+  @media (max-width: 1000px) {
     .keychart .wide { display: none; }
+    .keychart .mid { display: block; }
+  }
+  @media (max-width: 700px) {
+    .keychart .mid { display: none; }
     .keychart .narrow { display: block; }
+  }
+  @media (max-width: 600px) {
     .keychart .chart { max-height: none; }
   }
 </style>{% endif %}{% endblock %}
@@ -94,7 +107,7 @@
      (market.py): its open and close are known, its range and volume are not. #}
   {% set blank = blank_day(r.bars) %}
   {% if blank %}
-    <p class="fine" style="margin:var(--s1) 0 0">The price source has not filled in
+    <p class="fine" style="margin:var(--s1) 0 0;max-width:76ch">The price source has not filled in
       {{ blank|day }} yet. Its open and close are known, but its high, low and
       volume are not, so readings that use volume can be off until it does,
       usually within two hours.</p>
@@ -103,14 +116,14 @@
 
 {% set a = plan.action %}
 <div class="call {{ 'buy' if a == 'BUY' else 'sell' if a == 'SHORT'
-                    else 'wait' if a == 'WAIT' else 'skip' }}">
+                    else 'wait' if a == 'WAIT'
+                    else 'skip fall' if (plan.odds_direction or 0) < 0 else 'skip' }}">
   <span class="word">{{ a|capitalize }}</span>
   <div class="line">{{ plan.headline }}{{ help('call') }}</div>
 </div>
 
 {% if plain %}
 <div class="plainbox">
-  <span class="eyebrow">In plain words</span>
   <p class="lead">{{ plain.headline }}</p>
   {% if plain.points %}
     <ul class="list">{% for x in plain.points %}<li>{{ x }}</li>{% endfor %}</ul>
@@ -119,10 +132,13 @@
   {% if plain.risk %}<p class="prose"><b>What it could cost.</b> {{ plain.risk }}</p>{% endif %}
   {% if plain.hold %}<p class="prose">{{ plain.hold }}</p>{% endif %}
   <p class="prose faint" style="font-size:var(--t-xs)">
-    Everything below this box is the same answer with the workings shown.
-    <a href="{{ url_for('backtests') }}#how-we-tested">How the strategies are tested</a> ·
+    Everything below this box is the same answer with the workings shown.</p>
+  {# A row of their own, not run on after the sentence: on a phone each is a
+     line with room round it for a finger. #}
+  <div class="plainlinks">
+    <a href="{{ url_for('backtests') }}#how-we-tested">How the strategies are tested</a>
     <a href="{{ url_for('record') }}">How past calls turned out</a>
-  </p>
+  </div>
 </div>
 {% endif %}
 
@@ -222,6 +238,7 @@
   </div>
   <div class="card">
     <div class="wide">{{ chart.wide|safe }}</div>
+    <div class="mid">{{ (chart.mid or chart.wide)|safe }}</div>
     <div class="narrow">{{ chart.narrow|safe }}</div>
     <p class="prose faint" style="font-size:var(--t-xs);margin-top:var(--s2)">
       {{ chart.words|capitalize }} candles, the newest on the right, with the
@@ -303,6 +320,8 @@
     <summary><b>All key levels ({{ x.levels|length }})</b></summary>
     <p class="prose">Distances are from the last finished bar's close,
       {{ x.close|price }}.{% if x.intraday %} Times are New York time.{% endif %}</p>
+    {# In a .tablewrap, which keeps the sentence above off the column names. #}
+    <div class="tablewrap">
     <table class="stack">
       <thead><tr><th>Level</th><th class="r">Price</th><th class="r">Away</th>
         <th class="r">Typical bars</th><th>Taken</th></tr></thead>
@@ -311,20 +330,21 @@
       {% for row in x.levels %}
         {% if not ns.now and row.side != 'above' %}{% set ns.now = true %}
         <tr class="nowrow"><td class="lead">Last close</td><td class="r fig" data-label="Price">{{ x.close|price }}</td>
-          <td class="r" data-label="Away">0%</td><td class="r" data-label="Typical bars">0</td><td data-label="Taken">now</td></tr>
+          <td class="r fig" data-label="Away">0%</td><td class="r fig" data-label="Typical bars">0</td><td data-label="Taken">now</td></tr>
         {% endif %}
         <tr><td class="lead">{{ row.name }}</td>
           <td class="r fig" data-label="Price">{{ row.price|price }}</td>
-          <td class="r" data-label="Away">{{ "%+.2f"|format(row.pct) }}%</td>
-          <td class="r" data-label="Typical bars">{{ "%.1f"|format(row.atr) if row.atr is not none else 'not measured' }}</td>
+          <td class="r fig" data-label="Away">{{ "%+.2f"|format(row.pct) }}%</td>
+          <td class="r{{ ' fig' if row.atr is not none }}" data-label="Typical bars">{{ "%.1f"|format(row.atr) if row.atr is not none else 'not measured' }}</td>
           <td data-label="Taken">{% if row.taken %}{{ row.taken_word }} {{ row.taken_at }}{% elif row.source in ('swing', 'equal') %}not yet{% elif row.source in ('today', 'half') %}&ndash;{% else %}{{ row.untaken }}{% endif %}</td></tr>
       {% endfor %}
       {% if not ns.now %}
         <tr class="nowrow"><td class="lead">Last close</td><td class="r fig" data-label="Price">{{ x.close|price }}</td>
-          <td class="r" data-label="Away">0%</td><td class="r" data-label="Typical bars">0</td><td data-label="Taken">now</td></tr>
+          <td class="r fig" data-label="Away">0%</td><td class="r fig" data-label="Typical bars">0</td><td data-label="Taken">now</td></tr>
       {% endif %}
       </tbody>
     </table>
+    </div>
     {{ help_list(['draw', 'prior_day', 'typical_bar'], 'What the levels and columns mean') }}
   </details>
   {% endif %}
@@ -333,6 +353,7 @@
   <details class="card keychart">
     <summary><b>Show key levels on the chart</b></summary>
     <div class="wide">{{ x.chart.wide|safe }}</div>
+    <div class="mid">{{ (x.chart.mid or x.chart.wide)|safe }}</div>
     <div class="narrow">{{ x.chart.narrow|safe }}</div>
     <p class="prose faint" style="font-size:var(--t-xs);margin-top:var(--s2)">
       The dotted lines are yesterday's high and low (Yest.), the nearest old high and low price has not traded
@@ -343,7 +364,7 @@
         lows were taken, or another old high or low was taken and the bar closed back
         inside it.{% endif %}
       {% if x.chart.bands %}Grey bands are the Asia and London sessions.{% endif %}
-      Levels more than half the candles' range away are left off; the table lists them.
+      The white dot is the latest price. Levels more than half the candles' range away are left off; the table lists them.
       On a phone the chart keeps yesterday's high and low, the nearest old high and low
       and one gap. {% if x.intraday %}Times are New York time.{% endif %}</p>
   </details>
@@ -372,7 +393,8 @@
   {% set side_word = 'long' if odds_side > 0 else 'short' if odds_side < 0 else '' %}
   <div class="sechead">
     <h2>The odds, measured</h2>
-    <span class="tail">from this instrument's own history{% if side_word %}, {{ side_word }} trades only{% endif %}</span>
+    {# The side belongs to the odds, so with none shown there is no side to name. #}
+    <span class="tail">from this instrument's own history{% if side_word and plan.probability is not none %}, {{ side_word }} trades only{% endif %}</span>
   </div>
   <div class="card">
     {# A call takes one side, so its odds are that side's record. When the
@@ -387,7 +409,7 @@
     <div class="figs" style="margin-bottom:var(--s3)">
       <div class="f"><div class="k">Reached target first{{ help('hit_rate') }}</div>
         <div class="v fig">{{ plan.probability|pct }}</div>
-        <div class="n">95% range {{ plan.prob_low|pct }}–{{ plan.prob_high|pct }}{{ help('range') }}</div></div>
+        <div class="n">95% range <span class="nowrap">{{ plan.prob_low|pct }}–{{ plan.prob_high|pct }}</span>{{ help('range') }}</div></div>
       <div class="f"><div class="k">Expectancy{{ help('expectancy') }}</div>
         <div class="v fig {{ 'gain' if (plan.expectancy_r or 0) > 0 else 'loss' }}">
           {{ plan.expectancy_r|signed(3) }}R</div>
@@ -426,7 +448,7 @@
     {% if plan.baseline_expectancy is not none %}
       <p class="prose">A setup shows skill only if it beats taking the same
         side on every day of the same history, which is what the market's own
-        drift paid. Beating zero is not enough on a stock that rose.</p>
+        drift paid. Beating zero is not enough on a market that rose.</p>
     {% endif %}
     {% if calib.score is not none %}
       {# A div, not a p: the "?" inside is a details element, which a p
@@ -449,7 +471,9 @@
 </section>
 
 <section>
-  <div class="cols b">
+  {# Two columns only with the conviction table beside it: alone, the card
+     takes the whole row. #}
+  <div class="{{ 'cols b' if calib.curve else '' }}">
     {% if calib.curve %}
     <div class="card pad0">
       <div class="cardhead">
@@ -475,7 +499,8 @@
       </div>
       <p class="prose" style="padding:var(--s2) var(--s3) var(--s3)">
         If the hit rate does not climb as conviction rises, the score is not
-        carrying information. Rows in green clear the {{ be|pct }} break-even line.
+        carrying information. Rows in green beat the {{ be|pct }} hit rate needed
+        to break even.
       </p>
     </div>
     {% endif %}
@@ -525,19 +550,23 @@
   </div>
   <div class="card pad0">
     <div class="tablewrap">
-      <table>
+      {# On a phone each strategy is a small card: its name, Score and Weight
+         side by side, then what it sees. As a table it ran off the screen. #}
+      <table class="stack">
         <thead><tr><th>Strategy</th><th>Family</th><th class="asbar" style="width:88px"><span class="sr">The score as a bar</span></th>
           <th class="r">Score</th><th class="r">Weight</th><th>What it sees</th></tr></thead>
         <tbody>
         {% for s in ranked[:12] %}
           <tr>
-            <td>{{ s.name|strategy }}{% if s.name in trial_names %}
-              <span class="chip mute" style="white-space:nowrap">on trial</span>{% endif %}</td>
-            <td class="soft">{{ s.family.replace('_',' ') }}</td>
+            <td class="lead">{{ s.name|strategy }}{% if s.name in trial_names %}
+              <span class="chip mute" style="white-space:nowrap">on trial</span>{% endif %}
+              {# The family, here on a phone only, in place of its own cell. #}
+              <span class="soft fam-tag" style="font-size:var(--t-xs);white-space:nowrap">· {{ s.family.replace('_',' ') }}</span></td>
+            <td class="soft fam">{{ s.family.replace('_',' ') }}</td>
             <td class="asbar">{{ lean(s.score) }}</td>
-            <td class="r fig {{ 'gain' if s.score > 0 else 'loss' if s.score < 0 else 'soft' }}">
+            <td data-label="Score" class="r fig {{ 'gain' if s.score > 0 else 'loss' if s.score < 0 else 'soft' }}">
               {{ s.score|signed }}</td>
-            <td class="r fig soft">{{ "%.2f"|format(s.weight) }}</td>
+            <td data-label="Weight" class="r fig soft">{{ "%.2f"|format(s.weight) }}</td>
             <td class="soft say">{{ s.reason }}</td>
           </tr>
         {% endfor %}
@@ -561,23 +590,25 @@
   </div>
   <div class="card pad0">
     <div class="tablewrap">
-      <table>
+      {# On a phone each strategy is a small card, its four figures two to a line. #}
+      <table class="stack">
         <thead><tr><th>Strategy</th><th>Family</th><th class="r">Setups</th>
           <th class="r">Hit rate</th><th class="r">Net R</th>
           <th class="r">Weight given</th></tr></thead>
         <tbody>
         {% for st in best + worst %}
           <tr>
-            <td>{{ st.name|strategy }}</td>
-            <td class="soft">{{ st.family.replace('_',' ') }}</td>
-            <td class="r fig soft">{{ st.n }}</td>
-            <td class="r fig">{{ st.hit_rate|pct }}</td>
-            <td class="r fig {{ 'gain' if st.expectancy > 0 else 'loss' }}">
+            <td class="lead">{{ st.name|strategy }}
+              <span class="soft fam-tag" style="font-size:var(--t-xs);white-space:nowrap">· {{ st.family.replace('_',' ') }}</span></td>
+            <td class="soft fam">{{ st.family.replace('_',' ') }}</td>
+            <td data-label="Setups" class="r fig soft">{{ st.n }}</td>
+            <td data-label="Hit rate" class="r fig">{{ st.hit_rate|pct }}</td>
+            <td data-label="Net R" class="r fig {{ 'gain' if st.expectancy > 0 else 'loss' }}">
               {{ st.expectancy|signed(3) }}</td>
             {# The multiplier the call actually used: the all-conditions record
                blended with this market state's own, not the first alone. #}
             {# A strategy on trial has no say in the call, so no weight was applied to it. #}
-            <td class="r fig">{% if st.name in trial_names %}<span class="chip mute" style="white-space:nowrap">on trial</span>{% else %}{{ "%.2f"|format(r.learned.get(st.name, st.multiplier()) if r.learned else st.multiplier()) }}{% endif %}</td>
+            <td data-label="Weight given" class="r fig">{% if st.name in trial_names %}<span class="chip mute" style="white-space:nowrap">on trial</span>{% else %}{{ "%.2f"|format(r.learned.get(st.name, st.multiplier()) if r.learned else st.multiplier()) }}{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -602,10 +633,12 @@
       <div class="cardhead"><span class="eyebrow">News and chatter</span></div>
       <div style="padding:0 var(--s3)">
         <div class="figs" style="margin-bottom:var(--s2)">
+          {# Coloured by the word under it, so a reading called neutral stays white. #}
+          {% set mood = r.sentiment.label() %}
           <div class="f"><div class="k">Overall{{ help('news') }}</div>
-            <div class="v fig {{ 'gain' if r.sentiment.score > 0.1 else 'loss' if r.sentiment.score < -0.1 else '' }}">
+            <div class="v fig {{ 'gain' if 'bullish' in mood else 'loss' if 'bearish' in mood else '' }}">
               {{ r.sentiment.score|signed }}</div>
-            <div class="n">{{ r.sentiment.label() }}</div></div>
+            <div class="n">{{ mood }}</div></div>
           <div class="f"><div class="k">Headlines</div>
             <div class="v fig">{{ r.sentiment.n_news }}</div></div>
           <div class="f"><div class="k">Posts</div>
@@ -630,8 +663,10 @@
               <tr>
                 <td class="r fig {{ 'gain' if it.score > 0.1 else 'loss' if it.score < -0.1 else 'soft' }}"
                     style="width:56px">{{ it.score|signed }}</td>
+                {# How old: minutes under an hour, then whole hours. #}
+                {% set mins = (it.age_hours * 60)|int %}
                 <td>{{ it.text|truncate(108, False, '…', 0) }}
-                  <span class="faint">· {{ "%.1f"|format(it.age_hours) }}h ·
+                  <span class="faint">· {% if mins < 1 %}just now{% elif mins < 60 %}{{ mins }} min{% else %}{{ it.age_hours|int }}h{% endif %} ·
                     {{ it.kind }}</span></td>
               </tr>
             {% endfor %}
@@ -668,8 +703,8 @@
       </div>
       {% endif %}
       {% if overlap and overlap.warnings %}
-      <div class="card" style="border-color:var(--hold)">
-        <span class="eyebrow" style="color:var(--hold)">Against what you already hold</span>
+      <div class="card">
+        <span class="eyebrow">Against what you already hold</span>
         <ul class="list warn">
           {% for w in overlap.warnings %}<li>{{ w }}</li>{% endfor %}
         </ul>
@@ -682,7 +717,7 @@
                 <tr>
                   <td>{{ p.symbol }}</td>
                   <td class="r fig {{ 'loss' if p.correlation >= 0.75
-                                      else 'hold' if p.correlation >= 0.6
+                                      else '' if p.correlation >= 0.6
                                       else 'soft' }}">
                     {{ "%.2f"|format(p.correlation) }}</td>
                 </tr>
@@ -717,8 +752,11 @@
       {% endif %}
       {% if plan.confirmations %}
       <div class="card">
-        <span class="eyebrow">Check before you enter</span>
-        <ul class="list ok">{% for x in plan.confirmations %}<li>{{ x }}</li>{% endfor %}</ul>
+        {# With nothing to enter, the one line says what would change the call.
+           Grey dots like every other list: these are checks, not money. #}
+        <span class="eyebrow">{{ 'What would change this' if plan.avoid_reason in ('no_signal', 'bearish_no_shorts')
+                                 else 'Check before you enter' }}</span>
+        <ul class="list">{% for x in plan.confirmations %}<li>{{ x }}</li>{% endfor %}</ul>
       </div>
       {% endif %}
     </div>
@@ -782,10 +820,16 @@
 {% endif %}
 
 <div style="display:flex;gap:var(--s1);margin-top:var(--s4);flex-wrap:wrap">
+  {# A coin has no business behind it; its research page still makes the
+     case both ways and says how much it can hurt. The waiting screen
+     names a coin too. #}
+  {% set coin = r.bars.asset_class == 'crypto' %}
   <a class="btn" data-working
+     {% if coin %}data-working-title="Researching this coin"
+     data-working-note="Reading its price history and what is reported about it."{% endif %}
      href="{{ url_for('research', symbol=r.bars.symbol, interval=r.bars.interval,
                       exact=exact_arg(r.bars.symbol)) }}">
-    Research the business</a>
+    {{ 'Research this coin' if coin else 'Research the business' }}</a>
   <form method="post" action="{{ url_for('watch', action='add') }}">
     <input type="hidden" name="symbol" value="{{ r.bars.symbol }}">
     {% if exact_arg(r.bars.symbol) %}<input type="hidden" name="exact" value="1">{% endif %}

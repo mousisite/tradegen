@@ -387,6 +387,9 @@ class PortfolioView:
     portfolio_beta: Optional[float] = None
     correlation: Dict = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
+    # Those of the warnings that say a stop was breached. A page that has a box
+    # of its own for breaches leaves these out of its list, not to say it twice.
+    breach_warnings: List[str] = field(default_factory=list)
     observations: List[str] = field(default_factory=list)
     failed: List[str] = field(default_factory=list)
 
@@ -678,13 +681,14 @@ def _assess(view: PortfolioView, priced: List[Position]) -> None:
             result = "open loss %s" % "{:,.0f}".format(-p.open_pnl)
         else:
             result = "open gain %s" % "{:,.0f}".format(p.open_pnl)
-        view.warnings.append(
-            "Stop breached on %s: it %s (%s, %s). The stop in the journal is a "
-            "plan, not an order, so unless you placed a stop order with your "
-            "broker this position is still open. Close it in the journal once "
-            "you are out."
-            % (p.symbol, where, result,
-               "%.2fR" % p.open_r if p.open_r is not None else "R unknown"))
+        said = ("Stop breached on %s: it %s (%s, %s). The stop in the journal is a "
+                "plan, not an order, so unless you placed a stop order with your "
+                "broker this position is still open. Close it in the journal once "
+                "you are out."
+                % (p.symbol, where, result,
+                   "%.2fR" % p.open_r if p.open_r is not None else "R unknown"))
+        view.warnings.append(said)
+        view.breach_warnings.append(said)
         if p.open_r is not None and p.open_r < -1.05:
             view.warnings.append(
                 "%s has lost more than its planned risk (%.2fR against 1R): the "

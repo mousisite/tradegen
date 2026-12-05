@@ -61,7 +61,7 @@ DEFAULTS: Dict[str, Any] = {
     "daily_loss_limit_r": 0.0,      # stop for the day after losing this many R
     "max_trades_per_day": 0,        # most trades a day
     "last_entry_time": "",          # no new trades after this New York time, "HH:MM"
-    "calm_candles": False,          # grey and ink candles instead of green and red
+    "calm_candles": False,          # grey candles, hollow and filled, instead of green and red
 
     # --- calibration ------------------------------------------------------
     "calibration_stride": 3,

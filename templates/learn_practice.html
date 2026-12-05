@@ -2,36 +2,44 @@
 {% set active = 'stocks' %}
 {% set page_blurb = "A past chart, cut where one of the course's setups showed up. Say which way the price went next, then see what it did." %}
 {% block title %}Practice: call the next move · Orenth{% endblock %}
-{# Drawn twice: a phone gets the narrow chart, with labels it can show. #}
+{# Drawn twice: a phone or a tablet gets the narrow chart, with labels it can
+   show. Shrunk to a tablet, the wide one's labels are under 10px. #}
 {% block head_extra %}<meta name="robots" content="noindex">
 <style>
   .learn-figure .chart { max-height: 380px; }
   .learn-figure .narrow { display: none; }
-  @media (max-width: 600px) {
+  @media (max-width: 1000px) {
     .learn-figure .wide { display: none; }
     .learn-figure .narrow { display: block; }
+  }
+  @media (max-width: 600px) {
     .learn-figure .chart { max-height: none; }
   }
   .learn-picks { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s2); }
   .learn-picks .btn { flex: 1 1 96px; }
   .learn-picks a.btn { flex-basis: auto; padding: 0 14px; }
+  {# Narrow enough that the three answers share one row on a phone. #}
+  .learn-picks button.btn { padding: 0 12px; }
 </style>
 {% endblock %}
 {% block content %}
 
 <div class="pagehead">
-  <span class="eyebrow"><a href="{{ url_for('learn') }}">Price action, tested</a></span>
   <h1>Practice: call the next move</h1>
-  <p>A past chart, cut at the moment the Setup lab found one of the course's
+  <p class="meta"><a href="{{ url_for('learn') }}">Price action, tested</a> · Practice</p>
+  <p>A past chart, cut at the moment Orenth's test found one of the course's
     setups. Say whether the price went up, down or nowhere much over the next
     {{ ahead }} bars, then see what it did.</p>
 </div>
 
 {% if not item %}
   <div class="plainbox">
-    <span class="eyebrow">Being tested</span>
-    <p class="lead">No charts yet. They come from the Setup lab, and fill in after
-      the next nightly run.</p>
+    <p class="lead">Being tested. No charts yet: they fill in after Orenth's
+      next nightly test.</p>
+    <div style="display:flex;gap:var(--s1);flex-wrap:wrap">
+      <a class="btn quiet sm" href="{{ url_for('learn') }}">Back to Price action, tested</a>
+      <a class="btn quiet sm" href="{{ url_for('backtests') }}">Strategy tests</a>
+    </div>
   </div>
 {% else %}
   <div class="card learn-figure">
@@ -55,7 +63,8 @@
           the price went:</p>
         <div class="learn-picks">
           {% for key, label in picks %}
-            <button class="btn{{ ' quiet' if key == 'unclear' }}" type="submit" name="pick" value="{{ key }}">{{ label }}</button>
+            {# All three the same: no answer looks like a skip. #}
+            <button class="btn quiet" type="submit" name="pick" value="{{ key }}">{{ label }}</button>
           {% endfor %}
         </div>
       </form>

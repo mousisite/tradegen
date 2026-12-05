@@ -29,65 +29,7 @@
   </div>
 {% endif %}
 
-<section style="margin-top:0">
-  <div class="sechead">
-    <h2>Routines</h2>
-    <span class="tail">run when you ask, not in the background</span>
-  </div>
-  <div class="cols b">
-    {% for key, w in workflows.items() %}
-      <div class="card">
-        <div style="font-weight:600;font-size:var(--t-base);font-family:var(--serif)">
-          {{ w.label }}</div>
-        <p class="prose" style="margin-top:6px">{{ w.why }}</p>
-        <form method="post" action="{{ url_for('run_workflow', name=key) }}"
-              data-working style="margin-top:var(--s2)">
-          <button class="btn quiet sm" type="submit">Run now</button>
-        </form>
-      </div>
-    {% endfor %}
-  </div>
-
-  {% if last_run %}
-    <div class="card" id="ran" style="margin-top:var(--s3)">
-      <span class="eyebrow">{{ last_run.name }} · {{ last_run.finished|ago }}
-        · took {{ "%.0f"|format(last_run.seconds) }}s</span>
-      <p class="prose" style="color:var(--ink);font-size:var(--t-base)">
-        {{ last_run.headline }}</p>
-      <div class="tablewrap" style="margin-top:var(--s2)">
-        <table class="stack">
-          <thead><tr><th style="padding:0;border:0"><span class="sr">Result</span></th>
-            <th style="padding:0;border:0"><span class="sr">What it found</span></th>
-            <th style="padding:0;border:0"><span class="sr">Where to look</span></th></tr></thead>
-          <tbody>
-          {% for s in last_run.steps %}
-            <tr>
-              <td style="width:110px">
-                <span class="chip {{ 'short' if s.status == 'failed'
-                     else 'hold' if s.status == 'attention' else 'mute' }}">
-                  {{ 'needs you' if s.status == 'attention'
-                     else 'failed' if s.status == 'failed' else 'fine' }}</span>
-              </td>
-              <td>{{ s.detail }}</td>
-              <td class="r">
-                {% if s.data.get('symbol') %}
-                  <a data-working href="{{ url_for('analyse', symbol=s.data.symbol,
-                     interval=s.data.get('interval', '1d'),
-                     exact=exact_arg(s.data.symbol, s.data.get('exact'))) }}">Open</a>
-                {% elif s.data.get('trade_id') %}
-                  <a href="{{ url_for('trades') }}">Journal</a>
-                {% endif %}
-              </td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  {% endif %}
-</section>
-
-<section id="alerts">
+<section id="alerts" style="margin-top:0">
   <div class="sechead">
     <h2>Alerts</h2>
     <span class="count">{{ alerts|length }}</span>
@@ -112,7 +54,7 @@
                  autocorrect="off" spellcheck="false" enterkeyhint="next">
         </div>
         <div class="setfield">
-          <label for="a-kind">Tell me when it</label>
+          <label for="a-kind">What to watch for</label>
           <select class="field" id="a-kind" name="kind">
             {# Grouped in the order the groups first appear: Price,
                Indicators, Price action, Calls. #}
@@ -132,14 +74,10 @@
                  aria-describedby="a-threshold-hint">
         </div>
         <div class="setfield" style="grid-column:1 / -1">
-          <div class="hint" id="a-threshold-hint" style="margin-top:calc(5px - var(--s3));max-width:76ch">A percent is a whole number: 5 means 5%. Leave empty
-            for the conditions that need no value: the moving average, a change
-            of call, and the price action ones (yesterday's high and low, the
-            opening gap, a break of the last swing, the newest gap and London's
-            range). Those say what price did, with the New York time, not what
-            it will do.{% if current_user and not current_user.is_local %} A
-            change of call is worked out with Orenth's standard settings, not
-            with any you have changed for yourself.{% endif %}</div>
+          <div class="hint" id="a-threshold-hint" style="margin-top:calc(5px - var(--s3));max-width:76ch">A percent is a whole number: 5 means 5%. Leave Value
+            empty for the 50-bar average, the calls and the price action ones.{% if current_user and not current_user.is_local %}
+            A call is worked out with Orenth's standard settings, not
+            yours.{% endif %}</div>
         </div>
         <div class="setfield">
           <label for="a-interval">Bars</label>
@@ -182,7 +120,7 @@
               {# One that keeps watching is still on after it fires: it is
                  watching, and what it last said is in the next column. #}
               {% if row['triggered_ts'] and not row['active'] and not row['repeat'] %}
-                <span class="chip hold">Triggered</span>
+                <span class="chip mute">Triggered</span>
               {% elif row['active'] %}
                 <span class="chip mute">Watching</span>
                 {% if row['repeat'] %}<div class="faint" style="font-size:var(--t-xs)">tells you every time it happens</div>{% endif %}
@@ -333,13 +271,13 @@
         {% for w in watchlist %}
           <tr>
             <td><b>{{ w['symbol'] }}</b></td>
-            <td class="fig soft" data-label="Bars">{{ w['interval']|bar_words }}</td>
+            <td class="soft" data-label="Bars">{{ w['interval']|bar_words }}</td>
             <td class="soft" data-label="Added">{{ w['added_ts']|ago }}</td>
             <td class="soft" data-label="Last analysed">{{ w['last_run']|ago if w['last_run'] else 'not yet' }}</td>
             <td class="soft" data-label="Note" style="overflow-wrap:anywhere">{{ w['note'] or '—' }}</td>
             <td class="r">
               <div class="acts">
-                <a data-working href="{{ url_for('analyse', symbol=w['symbol'],
+                <a class="btn quiet sm" data-working href="{{ url_for('analyse', symbol=w['symbol'],
                    interval=w['interval'], exact=exact_arg(w['symbol'], w['exact'])) }}">Analyse</a>
                 <form method="post" action="{{ url_for('watch', action='remove') }}">
                   <input type="hidden" name="symbol" value="{{ w['symbol'] }}">
@@ -379,7 +317,7 @@
         <div class="f"><div class="k">Wrong</div>
           <div class="v fig {{ 'loss' if board.counts.wrong else '' }}">{{ board.counts.wrong }}</div></div>
         <div class="f"><div class="k">Right by luck</div>
-          <div class="v fig {{ 'hold' if board.counts.luck else '' }}">{{ board.counts.luck }}</div></div>
+          <div class="v fig">{{ board.counts.luck }}</div></div>
         <div class="f"><div class="k">Hit rate</div>
           <div class="v fig">{{ board.hit_rate|pct if board.hit_rate is not none else '—' }}</div>
           <div class="n">of {{ board.decided }} decided</div></div>
@@ -399,25 +337,25 @@
         {% for t in theses %}
           {% set row = t.row %}
           <tr>
-            <td><b>{{ row['symbol'] }}</b>
+            {# The symbol opens its research page, where the thesis is reviewed. #}
+            <td><a data-working href="{{ url_for('research', symbol=row['symbol'],
+                   exact=exact_arg(row['symbol'])) }}"><b>{{ row['symbol'] }}</b></a>
               {% if row['user_note'] %}
                 <div class="faint" style="font-size:var(--t-xs)">{{ row['user_note'] }}</div>
               {% endif %}</td>
-            <td class="soft" data-label="Saved">{{ row['created_ts']|ago }}</td>
+            <td class="soft nowrap" data-label="Saved">{{ row['created_ts']|ago }}</td>
             <td class="r fig" data-label="Price then">{{ row['price']|price }}</td>
             <td class="r fig" data-label="{{ 'At close' if row['closed_price'] else 'Now' }}">
               {{ (row['closed_price'] if row['closed_price'] else t.now)|price
                  if (row['closed_price'] or t.now) else '—' }}
-              {% if row['closed_price'] %}<div class="faint" style="font-size:var(--t-xs)">when closed</div>{% endif %}
-              {% if t.split_words and not row['closed_price'] %}<div class="faint" style="font-size:var(--t-xs)">quoted
+              {# Words under the figure, in the word font, not the cell's mono. #}
+              {% if row['closed_price'] %}<div class="faint" style="font-size:var(--t-xs);font-family:var(--sans)">when closed</div>{% endif %}
+              {% if t.split_words and not row['closed_price'] %}<div class="faint" style="font-size:var(--t-xs);font-family:var(--sans)">quoted
                 {{ t.quoted|price }} today, after a {{ t.split_words }} split</div>{% endif %}</td>
-            <td class="r fig {{ 'gain' if (t.review.move or 0) > 0 else 'loss' if (t.review.move or 0) < 0 else '' }}" data-label="Move">
+            <td class="r fig {{ t.review.move|pct_tone(1) if t.review.usable }}" data-label="Move">
               {{ t.review.move|pct(1) if t.review.usable else '—' }}</td>
             <td data-label="Called">
-              <span class="chip {{ 'mute' if t.no_view
-                                   else 'long' if (row['balance'] or 0) > 0.15
-                                   else 'short' if (row['balance'] or 0) < -0.15
-                                   else 'mute' }}">
+              <span class="chip mute">
                 {{ 'No view' if t.no_view
                    else 'Bullish' if (row['balance'] or 0) > 0.15
                    else 'Bearish' if (row['balance'] or 0) < -0.15 else 'Balanced' }}
@@ -426,7 +364,7 @@
               {% if row['outcome'] %}
                 <span class="chip {{ 'long' if row['outcome'] == 'right'
                                      else 'short' if row['outcome'] == 'wrong'
-                                     else 'hold' if row['outcome'] == 'luck'
+                                     else 'mute' if row['outcome'] == 'luck'
                                      else 'mute' }}">{{ row['outcome'] }}</span>
                 <div class="faint" style="font-size:var(--t-xs)">
                   closed {{ row['closed_ts']|ago }}</div>
@@ -440,8 +378,6 @@
             </td>
             <td class="r">
               <div class="acts">
-                <a data-working href="{{ url_for('research', symbol=row['symbol'],
-                   exact=exact_arg(row['symbol'])) }}">Review</a>
                 {% if not row['outcome'] %}
                   <form method="post" action="{{ url_for('close_thesis') }}"
                         style="display:flex;gap:var(--s1);align-items:center">
@@ -503,6 +439,68 @@
       </div>
     {% endif %}
   </div>
+</section>
+
+{# Last: what the server watches comes first, these run only when asked. #}
+<section>
+  <div class="sechead">
+    <h2>Routines</h2>
+    <span class="tail">run when you ask, not in the background</span>
+  </div>
+  {# Even: the cards in a row are one height, each Run now at the bottom, so
+     the buttons line up. The form has padding above it, not a margin: its
+     margin is what pushes it down. #}
+  <div class="cols b even">
+    {% for key, w in workflows.items() %}
+      <div class="card">
+        <div style="font-weight:600;font-size:var(--t-base)">
+          {{ w.label }}</div>
+        <p class="prose" style="margin-top:6px">{{ w.why }}</p>
+        <form method="post" action="{{ url_for('run_workflow', name=key) }}"
+              data-working style="padding-top:var(--s2)">
+          <button class="btn quiet sm" type="submit">Run now</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if last_run %}
+    <div class="card" id="ran" style="margin-top:var(--s3)">
+      <span class="eyebrow">{{ last_run.name }} · {{ last_run.finished|ago }}
+        · took {{ "%.0f"|format(last_run.seconds) }}s</span>
+      <p class="prose" style="color:var(--ink);font-size:var(--t-base)">
+        {{ last_run.headline }}</p>
+      <div class="tablewrap" style="margin-top:var(--s2)">
+        <table class="stack">
+          <thead><tr><th style="padding:0;border:0"><span class="sr">Result</span></th>
+            <th style="padding:0;border:0"><span class="sr">What it found</span></th>
+            <th style="padding:0;border:0"><span class="sr">Where to look</span></th></tr></thead>
+          <tbody>
+          {% for s in last_run.steps %}
+            <tr>
+              <td style="width:110px">
+                <span class="chip {{ 'short' if s.status == 'failed'
+                     else 'ink' if s.status == 'attention' else 'mute' }}">
+                  {{ 'needs you' if s.status == 'attention'
+                     else 'failed' if s.status == 'failed' else 'fine' }}</span>
+              </td>
+              <td>{{ s.detail }}</td>
+              <td class="r">
+                {% if s.data.get('symbol') %}
+                  <a data-working href="{{ url_for('analyse', symbol=s.data.symbol,
+                     interval=s.data.get('interval', '1d'),
+                     exact=exact_arg(s.data.symbol, s.data.get('exact'))) }}">Open</a>
+                {% elif s.data.get('trade_id') %}
+                  <a href="{{ url_for('trades') }}">Journal</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
 </section>
 
 {% endblock %}

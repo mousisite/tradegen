@@ -191,7 +191,7 @@ try:
     check("the skipped setups are counted", "6 with a stop too close" in text)
     check("before costs beside after them, and what a hit is",
           "Before costs" in text and "-0.03R" in text
-          and "Hit rate is the share of trades that kept money after costs" in text)
+          and "“Ended ahead” is the share of trades that kept money after costs" in text)
     check("the long table is counted in rows, not called instruments",
           "Every instrument, bar size and target (4 rows)" in text)
     check("later days are read beside the first two thirds",
@@ -221,7 +221,7 @@ try:
     check("and a margin on few days is drawn as wide as it is judged",
           abs(learn._cell(short)["margin"] - labstore.reach(10) * short["se"]) < 1e-9)
     check("an example is drawn from the stored bars, in New York time",
-          page.count('class="chart trade"') == 2 and 'viewBox="0 0 340 260"' in page
+          page.count('class="chart trade"') == 3 and 'viewBox="0 0 300 260"' in page
           and "Entry" in page and "Target" in page
           and "Times are New York time" in text)
     check("its claims are there with their verdicts", "54 of 120" in text)
@@ -256,7 +256,7 @@ try:
                            ("crowd_breakout",))
     finally:
         learn_mod.charts.trade_chart = real_chart
-    check("and only the one shown is drawn", len(charts_drawn) == 2, len(charts_drawn))
+    check("and only the one shown is drawn", len(charts_drawn) == 3, len(charts_drawn))
 
     # What a claim is compared with, its unit, and the figures by earlier times.
     conn = db.connect(DB)
@@ -377,8 +377,9 @@ try:
     for path in ["/learn"] + ["/learn/" + s for s in SLUGS]:
         for href in re.findall(r'href="(/[^"#]*)', get(path)[1]):
             targets.add(_html.unescape(href))
+    # An analysis needs live prices, which this offline run does not have.
     broken = [(t, get(t)[0]) for t in sorted(targets)
-              if not t.startswith(("/static/", "/auth/")) and get(t)[0] >= 400]
+              if not t.startswith(("/static/", "/auth/", "/analyse")) and get(t)[0] >= 400]
     check("all %d links from them answer" % len(targets), not broken, broken[:8])
 
     learn_words = " ".join(get("/learn")[1].split())
@@ -438,7 +439,7 @@ try:
     status, page = get("/learn/practice")
     check("a chart, wide and drawn again for a phone, and three choices",
           status == 200 and page.count('class="chart trade"') == 2
-          and 'viewBox="0 0 340 260"' in page and "Cut 6,000" in page
+          and 'viewBox="0 0 300 260"' in page and "Cut 6,000" in page
           and 'value="up"' in page and 'value="unclear"' in page, status)
     check("the instrument is not named before the answer", "S&P 500" not in main_text(page))
     key0, key1 = items[0]["key"], items[1]["key"]

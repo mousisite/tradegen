@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# This page is the ask, so the example's banner leaves its button off. #}
+{% set ask_on_page = true %}
 {% block title %}Create an account to use this · Orenth{% endblock %}
 {% block content %}
 
@@ -10,7 +12,7 @@
     {% with size=48 %}{% include "_mark.html" %}{% endwith %}
   </div>
   <h1>{{ headline }}</h1>
-  <p class="lede">{{ detail }}</p>
+  <p class="lede mid">{{ detail }}</p>
 
   <div class="cta-stack">
     <a class="btn" href="{{ url_for('signin', next=next_url) }}">Create free account</a>
@@ -20,7 +22,7 @@
   </div>
 
   {% if examples %}
-    <p class="fine" style="margin-top:var(--s3)">While you are looking, these work
+    <p class="fine" style="margin-top:var(--s3);text-align:center">While you are looking, these work
       without an account:</p>
     <div class="pills" style="justify-content:center">
       {% for s in examples %}

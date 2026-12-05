@@ -199,11 +199,11 @@ try:
     check("it starts with what needs her", "Needs your attention" in body
           and body.index("Needs your attention") < body.index('class="searchrow"'))
     check("a position past its stop is named, with how old its price is",
-          "<b>ZZA</b> long: at 90, past its stop of 95. The journal does not close it "
+          "<b>ZZA</b> long: at 90.00, past its stop of 95.00. The journal does not close it "
           "for you. <span class=\"faint\">Price as of 12 Nov 14:05 UTC.</span>" in flat(top))
     check("and the card says it plainly", 'class="card breach"' in top)
     check("a position at its target is named too",
-          "<b>ZZB</b> long: at 106, at or past its target of 105." in flat(top))
+          "<b>ZZB</b> long: at 106.00, at or past its target of 105.00." in flat(top))
     check("a position still running is not", "<b>ZZC</b>" not in top)
     check("nor is anyone else's position", "ZZBOB" not in body)
     check("an alert from today is there, with when and how old its price is",
@@ -215,10 +215,10 @@ try:
     check("and nobody else's alert", "ZZBOBALERT" not in body)
     check("a popular stock on the watchlist shows the daily check and its age",
           '<a href="/stock/nvda"><b class="fig">NVDA</b></a> <span class="chip long">BUY'
-          '</span> <span class="faint">daily check 2h ago at 182.4</span>' in flat(top))
+          '</span> <span class="faint">daily check 2h ago at 182.40</span>' in flat(top))
     check("one she analysed herself shows her own call and its age",
           '<b class="fig">ZZOWN</b></a> <span class="chip hold">WAIT</span> <span '
-          'class="faint">your hourly analysis 2d ago at 12.5, market closed</span>' in flat(top))
+          'class="faint">your hourly analysis 2d ago at 12.50, market closed</span>' in flat(top))
     check("one never analysed says so, whatever anyone else ran",
           '<b class="fig">ZZNEW</b></a> <span class="faint">not analysed yet</span>'
           in flat(top))
@@ -226,7 +226,7 @@ try:
           "BUY calls in today's popular checks" in top
           and "Tested on past prices: it hit its target before its stop 34 of 52 "
               "times." in flat(top)
-          and "Checked 2h ago at 182.4." in top and ">TSLA<" in top)
+          and "Checked 2h ago at 182.40." in top and ">TSLA<" in top)
     check("labelled as a shortlist, not advice", "A shortlist to look into, not advice" in top)
     check("a WAIT and a three-day-old BUY are not on it",
           ">AMD<" not in top and ">META<" not in top)
@@ -363,9 +363,9 @@ try:
     check("it shows the side", '<span class="word">Long</span>' in body
           and "it gains if the price rises" in body)
     check("the entry, stop and target",
-          '<dt>Entry</dt><dd class="fig">100</dd>' in body
-          and '<dt>Stop</dt><dd class="fig loss">95</dd>' in body
-          and '<dd class="fig gain">110</dd>' in body)
+          '<dt>Entry</dt><dd class="fig">100.00</dd>' in body
+          and '<dt>Stop</dt><dd class="fig loss">95.00</dd>' in body
+          and '<dd class="fig gain">110.00</dd>' in body)
     plan = web._paper_size({"entry": 100.0, "stop": 95.0, "target1": 110.0,
                             "action": "BUY", "asset_class": "equity"},
                            {"account_size": 10000.0, "risk_per_trade_pct": 1.0,
@@ -602,7 +602,7 @@ try:
               ">wrong</span>" in saved_part and "so far" not in saved_part
               and "closed 30d ago" in saved_part, saved_part[:1200])
         check("at the price it was closed at", "-40.0%" in saved_part
-              and 'data-label="Now">60 ' in saved_part and "101" not in saved_part,
+              and 'data-label="Now">60.00 ' in saved_part and "101" not in saved_part,
               saved_part[:1200])
 
         # The chart named for a year is a year of daily prices, whatever bars
