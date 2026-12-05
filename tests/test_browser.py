@@ -744,6 +744,8 @@ NOTCH = r"""
   out.topBottom = top.getBoundingClientRect().bottom;
   if (fire) {
     fire.hidden = false;
+    // Where it comes to rest, not where its slide in starts.
+    fire.getAnimations().forEach((a) => a.finish());
     window.scrollTo(0, 600);
     out.fireTop = fire.getBoundingClientRect().top;
     fire.hidden = true;
@@ -757,6 +759,7 @@ NOTCH = r"""
     // place, one over the other.
     if (fire) {
       fire.hidden = false;
+      fire.getAnimations().forEach((a) => a.finish());
       window.scrollTo(0, scrollY + 300);
       const f = fire.getBoundingClientRect(), j = jump.getBoundingClientRect();
       out.bothOverlap = Math.max(0, Math.min(f.bottom, j.bottom) - Math.max(f.top, j.top));
