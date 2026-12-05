@@ -78,6 +78,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+{# "motion": charts draw in and bars fill as they come into view. Set here,
+   before anything is drawn, and only where the visitor has not asked for less
+   motion and the browser can tell when a thing comes into view. Without the
+   class nothing is ever hidden waiting for a script. #}
+<script>if (window.matchMedia && matchMedia("(prefers-reduced-motion: no-preference)").matches
+  && "IntersectionObserver" in window) document.documentElement.classList.add("motion");</script>
 {# Real files, not a data: URI. Google fetches an icon to put beside a search
    result and ignores anything inline, so the inline version got a generic
    globe. The .ico covers browsers that ask for /favicon.ico unprompted. #}
@@ -353,7 +359,14 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 {# An analysis back-tests every strategy over tens of thousands of bars. Without
    feedback the page reads as frozen and people submit a second time. #}
 <div class="overlay" id="working">
-  <div class="spin" aria-hidden="true"></div>
+  {# Past prices being gone through: a line passes along a row of bars and
+     lights each in turn. The heights are made up; it is a picture of the
+     work, not a chart of anything. #}
+  <div class="scan" aria-hidden="true">
+    {%- for h in [34, 48, 41, 57, 50, 66, 59, 44, 53, 70, 62, 78, 69, 86] -%}
+      <i style="--i:{{ loop.index0 }};height:{{ h }}%"></i>
+    {%- endfor -%}
+  </div>
   <div class="a" id="workhead">Analysing</div>
   <div class="b" id="worknote">Fetching data, running {{ strategy_count }} strategies, and
     back-testing each one against this instrument's own history.</div>
@@ -367,6 +380,28 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
    only when its text changes, and the overlay's text sat there hidden all
    along, so screen readers said nothing. This one is filled on the spot. #}
 <div class="sr" id="worksaid" role="status" aria-live="polite"></div>
+
+{# A script of its own, so nothing that goes wrong in the one below can leave
+   a chart waiting. Each chart and bar is let in once, when it comes into
+   view; a few arriving together go one after another, never more than a
+   third of a second apart in all. #}
+<script>
+  (function () {
+    if (!document.documentElement.classList.contains('motion')) { return; }
+    var seen = new IntersectionObserver(function (entries) {
+      var n = 0;
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) { return; }
+        e.target.style.setProperty('--wait', Math.min(n++, 6) * 55 + 'ms');
+        e.target.classList.add('in');
+        seen.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    document.querySelectorAll('svg.chart, .meter, .lean').forEach(function (el) {
+      seen.observe(el);
+    });
+  })();
+</script>
 
 <script>
   // The menus (the top bar's on a tablet, the tab bar's More on a phone)

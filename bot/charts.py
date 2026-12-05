@@ -144,7 +144,9 @@ def price_chart(closes: Sequence[float], labels: Sequence[str] = (),
                  'stroke-linecap="round"/>' % (points, stroke))
 
     last_x, last_y = x_at(len(values) - 1), y_at(values[-1])
-    parts.append('<circle cx="%.1f" cy="%.1f" r="3.5" fill="%s"/>'
+    # class "now": style.css gives the newest point one beat as the line
+    # finishes drawing in, so the eye lands on today.
+    parts.append('<circle class="now" cx="%.1f" cy="%.1f" r="3.5" fill="%s"/>'
                  % (last_x, last_y, stroke))
 
     if labels:
@@ -436,7 +438,7 @@ def trade_chart(times: Sequence[int], opens: Sequence[float], highs: Sequence[fl
     if last is not None and math.isfinite(last):
         # Just right of the newest candle, not on it: on top, it hid the day.
         now = "Now %s%s" % (said(last), ", as of " + as_of if as_of else "")
-        parts.append('<circle cx="%.1f" cy="%.1f" r="2.5" fill="var(--ink)"><title>%s</title></circle>'
+        parts.append('<circle class="now" cx="%.1f" cy="%.1f" r="2.5" fill="var(--ink)"><title>%s</title></circle>'
                      % (x_at(len(rows) - 1) + body / 2 + 3, y_at(last), _escape(now)))
 
     # The first and last candle's dates, short enough to sit apart on a

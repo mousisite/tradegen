@@ -549,9 +549,13 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
   background: var(--accent-btn); color: var(--accent-ink);
   border: 1px solid var(--accent-btn); border-radius: var(--r-pill);
   font: 500 var(--t-sm) var(--sans);
-  transition: background-color .18s ease-out, border-color .18s ease-out;
+  transition: background-color .18s ease-out, border-color .18s ease-out,
+              transform .1s ease-out;
 }
 .btn:hover { background: #ffffff; border-color: #ffffff; text-decoration: none; }
+/* Pressed: it gives a little under the finger, so the tap is felt as taken
+   before the next page comes. */
+.btn:active:not(:disabled) { transform: scale(.97); }
 .btn.quiet {
   background: transparent; color: var(--ink); border-color: var(--line-strong);
 }
@@ -1005,10 +1009,32 @@ footer > .legal { margin-top: 0; }
   background: color-mix(in srgb, var(--paper) 92%, transparent);
 }
 .overlay.on { display: flex; }
-.spin { width: 40px; height: 40px; border-radius: 50%;
-        border: 4px solid var(--rule); border-top-color: var(--accent);
-        animation: turn .8s linear infinite; }
-@keyframes turn { to { transform: rotate(360deg); } }
+/* The work, drawn: a line goes along a row of bars, as the test goes
+   through past prices, and each bar lights as the line passes it. One pass
+   is --pass long; a bar lights when the line reaches its middle. */
+.scan {
+  --pass: 1.5s;
+  position: relative; display: flex; align-items: flex-end; gap: 4px;
+  width: 136px; height: 44px; margin-bottom: var(--s1);
+}
+.scan i {
+  flex: 1; background: var(--line-strong);
+  animation: lit var(--pass) linear calc((var(--i) + .5) * var(--pass) / 14) infinite;
+}
+.scan::after {
+  content: ""; position: absolute; top: -8px; bottom: -8px; left: 0; width: 1px;
+  background: var(--ink);
+  animation: pass var(--pass) linear infinite;
+}
+@keyframes lit {
+  0% { background: var(--ink); }
+  40%, 100% { background: var(--line-strong); }
+}
+@keyframes pass {
+  0% { transform: translateX(0); opacity: 0; }
+  6%, 94% { opacity: 1; }
+  100% { transform: translateX(136px); opacity: 0; }
+}
 .overlay .a { font-size: var(--t-md); font-weight: 500; letter-spacing: -.02em; }
 .overlay .b { font-size: var(--t-xs); color: var(--ink-3); max-width: 330px;
               text-align: center; line-height: 1.7; }
@@ -1153,11 +1179,16 @@ footer > .legal { margin-top: 0; }
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
   }
-  /* Except the loading circle, slowed down. Windows turns this setting on
-     with its animation switch, and a circle that never moves reads as a page
-     that has hung, which is the one thing it is there to rule out. */
-  .spin { animation-duration: 1.6s !important;
-          animation-iteration-count: infinite !important; }
+  /* Except the loading bars, slowed down and without the moving line: they
+     only light in turn. Windows turns this setting on with its animation
+     switch, and a loader that never changes reads as a page that has hung,
+     which is the one thing it is there to rule out. */
+  .scan { --pass: 3s; }
+  .scan i { animation-duration: var(--pass) !important;
+            animation-iteration-count: infinite !important; }
+  .scan::after { display: none; }
+  /* The answer still arrives as a change, by fading in where it stands. */
+  .call { animation: fade .3s ease-out backwards !important; }
 }
 
 /* ---------- search suggestions ---------- */
@@ -1583,6 +1614,92 @@ img { max-width: 100%; height: auto; }
   body:has(:is(input:not([type=hidden]):not([type=file]), textarea):focus) .tabbar {
     visibility: hidden; transition-delay: 0s;
   }
+}
+
+/* ---------- motion ---------- */
+
+/* One idea throughout: things arrive from the left, the way time runs on
+   every chart here and the way the test went through the past. The call
+   wipes in, charts draw in, bars fill. Each happens once. Nothing is hidden
+   waiting except under "motion", which base.html sets only for a visitor
+   who has not asked for less motion. Fill is "backwards" throughout, so no
+   clip or blur is left on anything after it has arrived. */
+:root { --arrive: cubic-bezier(.16, 1, .3, 1); }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes wipe {
+  from { clip-path: inset(0 100% 0 0 round var(--r-md)); }
+  to   { clip-path: inset(0 0 0 0 round var(--r-md)); }
+}
+@keyframes wipe-pill {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+  to   { clip-path: inset(0 0 0 0 round 999px); }
+}
+@keyframes wipe-back {
+  from { clip-path: inset(0 0 0 100% round 999px); }
+  to   { clip-path: inset(0 0 0 0 round 999px); }
+}
+@keyframes draw {
+  from { clip-path: inset(-4px 100% -4px 0); }
+  to   { clip-path: inset(-4px -8px -4px 0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(.3em); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes beat {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(2.2); }
+}
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes lift { from { opacity: 0; transform: translateY(6px); } }
+@keyframes slide { from { transform: translateY(-100%); } }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* The call: the page exists to deliver it, so it is the one thing that
+     makes an entrance. Its box wipes in, then its word rises into focus,
+     then the sentence after it. Under three quarters of a second. */
+  .call { animation: wipe .6s var(--arrive) backwards; }
+  .call .word { animation: rise .55s var(--arrive) .15s backwards; }
+  .call .line { animation: fade .4s ease-out .32s backwards; }
+  /* The front page's real, latest call, in small: its chip wipes in. */
+  .card.example .lead .chip { animation: wipe-pill .5s var(--arrive) .2s backwards; }
+
+  /* Charts draw in from the left, in time order, as they come into view,
+     and the newest point gives one beat as the line reaches it. */
+  .motion svg.chart:not(.in) { clip-path: inset(0 100% 0 0); }
+  .motion svg.chart.in { animation: draw .8s var(--arrive) var(--wait, 0ms) backwards; }
+  .chart .now { transform-box: fill-box; transform-origin: center; }
+  .motion svg.chart.in .now { animation: beat .5s ease-out calc(var(--wait, 0ms) + .55s); }
+
+  /* Bars fill from where they start: a meter from its left end, a lean
+     from the middle line out to its side. */
+  .motion .meter:not(.in) i, .motion .lean:not(.in) i.up { clip-path: inset(0 100% 0 0); }
+  .motion .lean:not(.in) i.dn { clip-path: inset(0 0 0 100%); }
+  .motion .meter.in i, .motion .lean.in i.up {
+    animation: wipe-pill .7s var(--arrive) var(--wait, 0ms) backwards;
+  }
+  .motion .lean.in i.dn { animation: wipe-back .7s var(--arrive) var(--wait, 0ms) backwards; }
+
+  /* What opens comes from where it was opened: the menu down from its
+     button, the tab bar's More up from the bar, a "?" sentence down from
+     its ring. Closing is at once. */
+  .menu[open] > .menu-panel { animation: drop .2s var(--arrive); }
+  .tabbar .more[open] > .menu-panel { animation: lift .2s var(--arrive); }
+  .help[open] > .say { animation: drop .18s var(--arrive); }
+  .suggest:not([hidden]) { animation: drop .16s var(--arrive); }
+  /* An alert that fired slides out from under the bar it hangs from. */
+  .firebar:not([hidden]) { animation: slide .35s var(--arrive); }
+  .overlay.on { animation: fade .2s ease-out; }
+
+  /* Going from page to page: a short cross-fade instead of a blank flash,
+     with the top bar and the tab bar holding still, as they would in an
+     app. A browser that cannot do this just changes page as before. */
+  @view-transition { navigation: auto; }
+  .topbar { view-transition-name: topbar; }
+  .tabbar { view-transition-name: tabbar; }
+  ::view-transition-old(root) { animation-duration: .12s; }
+  ::view-transition-new(root) { animation-duration: .22s; }
 }
 
 /* ---------- on paper ---------- */

@@ -277,7 +277,10 @@ A small 18px "?" ring beside a label or figure. It opens a short note in the wel
 - **Do** keep a price inside a sentence in Geist with tabular-nums.
 - **Do** use the one drawn arrow for every "go there" link, stepping 3px on hover.
 - **Do** make every tappable thing at least 44px tall on touch screens.
-- **Do** time hover changes at 180ms ease-out, and switch motion off under reduced motion.
+- **Do** time hover changes at 180ms ease-out, and a press at 100ms (a button gives to 97%).
+- **Do** keep to one idea for motion: things arrive from the left, the way time runs on the charts. The call wipes in once (box, then its word rising out of a blur, then its sentence; under 750ms), charts draw in left to right as they come into view and the newest point beats once, meters and lean bars fill from where they start. Ease out with cubic-bezier(.16, 1, .3, 1); nothing hidden unless the page has the `motion` class, and no clip or blur left behind.
+- **Do** open menus and "?" sentences from where they were opened (200ms), close them at once, and cross-fade between pages with the top bar and tab bar holding still.
+- **Do** switch movement off under reduced motion: the call only fades in, and the loading bars only light in turn, slower.
 
 ### Don't:
 - **Don't** add a light mode, 3D or gradients.
@@ -286,3 +289,4 @@ A small 18px "?" ring beside a label or figure. It opens a short note in the wel
 - **Don't** put a label above a lead or a page title.
 - **Don't** lift a card with a shadow.
 - **Don't** draw a second arrow style or use a text glyph for an arrow.
+- **Don't** animate a section just because it scrolled into view, count numbers up, bounce, or loop anything that is not the loading screen.
