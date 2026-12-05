@@ -163,7 +163,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <nav class="nav" aria-label="Main">
       {% for href, key, label in nav_items %}
         <a href="{{ href }}"
-           {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a>
+           {% if active == key %}aria-current="page"{% endif %}>{% if active == key %}<i class="here" aria-hidden="true"></i>{% endif %}{{ label }}</a>
       {% endfor %}
     </nav>
     <div class="tools">
@@ -300,30 +300,30 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
    it. The icons are the front page's for the same places. #}
 {% set more_keys = ['screener', 'portfolio', 'strategies', 'settings', 'account', 'legal'] %}
 <nav class="tabbar" aria-label="Sections">
-  <a href="{{ analyse_href }}" {% if active == 'home' %}aria-current="page"{% endif %}>
+  <a href="{{ analyse_href }}" {% if active == 'home' %}aria-current="page"{% endif %}>{% if active == 'home' %}<i class="here" aria-hidden="true"></i>{% endif %}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     Analyse</a>
-  <a href="{{ url_for('ideas') }}" {% if active == 'ideas' %}aria-current="page"{% endif %}>
+  <a href="{{ url_for('ideas') }}" {% if active == 'ideas' %}aria-current="page"{% endif %}>{% if active == 'ideas' %}<i class="here" aria-hidden="true"></i>{% endif %}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>
       <circle cx="12" cy="12" r="1"/></svg>
     Find</a>
-  <a href="{{ url_for('trades') }}" {% if active == 'trades' %}aria-current="page"{% endif %}>
+  <a href="{{ url_for('trades') }}" {% if active == 'trades' %}aria-current="page"{% endif %}>{% if active == 'trades' %}<i class="here" aria-hidden="true"></i>{% endif %}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="5" y="3" width="14" height="18" rx="2"/>
       <path d="M9 7h6M9 11h6M9 15h4"/></svg>
     Journal</a>
-  <a href="{{ url_for('monitor') }}" {% if active == 'monitor' %}aria-current="page"{% endif %}>
+  <a href="{{ url_for('monitor') }}" {% if active == 'monitor' %}aria-current="page"{% endif %}>{% if active == 'monitor' %}<i class="here" aria-hidden="true"></i>{% endif %}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
     Monitor</a>
   <details class="more">
-    <summary{% if active in more_keys %} class="on"{% endif %}>
+    <summary{% if active in more_keys %} class="on"{% endif %}>{% if active in more_keys %}<i class="here" aria-hidden="true"></i>{% endif %}
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/>
         <circle cx="19" cy="12" r="1.9"/></svg>
@@ -446,6 +446,16 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       }
     });
   });
+  // A folded section eases open and shut when its title is pressed (or
+  // Enter or Space on it, which are a click too), and only then: style.css.
+  document.addEventListener('click', function (e) {
+    var title = e.target.closest && e.target.closest('details.card > summary');
+    if (!title) { return; }
+    var fold = title.parentNode;
+    fold.classList.add('eased');
+    clearTimeout(fold.easing);
+    fold.easing = setTimeout(function () { fold.classList.remove('eased'); }, 450);
+  }, true);
   // Closed as the page is left, so the next page does not fade in under a
   // menu still open (and Back does not come back to one).
   window.addEventListener('pageswap', function () {

@@ -204,7 +204,12 @@ h1 { letter-spacing: -.035em; }
   transition: background-color .18s ease-out, color .18s ease-out;
 }
 .nav a:hover { background: var(--sunken); color: var(--ink); text-decoration: none; }
-.nav a[aria-current="page"] { background: var(--accent-wash); color: var(--ink); }
+.nav a[aria-current="page"] { color: var(--ink); }
+/* Where you are is a pill of its own under the words, so that moving to
+   another page can carry it across (style.css, motion). */
+.nav a { position: relative; isolation: isolate; }
+.nav .here { position: absolute; inset: 0; z-index: -1;
+             border-radius: var(--r-pill); background: var(--accent-wash); }
 
 .tools { display: flex; align-items: center; gap: 6px; }
 /* Sign in, on the sign-in pages, is the page you are on, as a nav link is. */
@@ -544,18 +549,26 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
                background-repeat: no-repeat; background-position: right 12px center; }
 
 .btn {
+  position: relative;
   min-height: 46px; display: inline-flex; align-items: center; justify-content: center;
   gap: 7px; padding: 0 22px; cursor: pointer; text-align: center;
   background: var(--accent-btn); color: var(--accent-ink);
   border: 1px solid var(--accent-btn); border-radius: var(--r-pill);
   font: 500 var(--t-sm) var(--sans);
+  /* The press goes in fast and comes back a little slower, settling: it
+     reads as a click rather than a flicker. */
   transition: background-color .18s ease-out, border-color .18s ease-out,
-              transform .1s ease-out;
+              transform .24s cubic-bezier(.16, 1, .3, 1);
 }
 .btn:hover { background: #ffffff; border-color: #ffffff; text-decoration: none; }
 /* Pressed: it gives a little under the finger, so the tap is felt as taken
    before the next page comes. */
-.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:active:not(:disabled) { transform: scale(.97);
+                              transition-duration: .18s, .18s, .07s; }
+/* A tab gives under the thumb the same way, its icon only. */
+.tabbar > a:active svg, .tabbar .more > summary:active svg {
+  transform: scale(.86); transition-duration: .07s;
+}
 /* What the press takes off the edges is given back to the pointer, or a
    press near an end would be let go outside the button and lost. */
 .btn:active:not(:disabled)::after { content: ""; position: absolute;
@@ -1147,6 +1160,32 @@ footer > .legal { margin-top: 0; }
 .saved { background: var(--gain-wash); border: 1px solid var(--gain);
          color: var(--gain); border-radius: var(--r-sm);
          padding: 11px var(--s2); font-size: var(--t-sm); margin-bottom: var(--s3); }
+/* Done: a drawn check before the words, hung in the box's padding so the
+   words line up after it however the template breaks its lines. Not on the
+   one box that reuses this look for a failure. */
+.saved::before, .rightcall::before {
+  content: ""; display: inline-block; width: 1em; height: 1em;
+  margin: 0 .45em -.12em 0; background: currentColor;
+  -webkit-mask: var(--check) center / contain no-repeat;
+  mask: var(--check) center / contain no-repeat;
+}
+.saved { position: relative; padding-left: calc(var(--s2) + 1.45em); }
+.saved::before { position: absolute; left: var(--s2); margin: 0;
+                 top: 14px; top: calc(11px + (1lh - 1em) / 2); }
+.saved.fail { padding-left: var(--s2); }
+.saved.fail::before { display: none; }
+/* A right answer in practice is a right call: green, with the check. */
+.rightcall { color: var(--gain); font-weight: 600; white-space: nowrap; }
+/* A count that just changed turns over: the old number rolls up and out
+   as the new one comes up under it. */
+/* Digits of one width, so the old number is not cut by the new one's box. */
+.roll { display: inline-block; overflow: clip; vertical-align: top;
+        font-variant-numeric: tabular-nums; }
+.roll > span { display: inline-block; position: relative; }
+.roll > span::before {
+  content: attr(data-was); content: attr(data-was) / "";
+  position: absolute; left: 0; right: 0; top: -100%; text-align: center;
+}
 
 /* ---------- touch ---------- */
 
@@ -1580,12 +1619,14 @@ img { max-width: 100%; height: auto; }
 .tabbar > a:hover { text-decoration: none; color: var(--ink); }
 .tabbar > a[aria-current="page"], .tabbar .more > summary.on { color: var(--ink); }
 /* The place you are in is white and marked by a short bar over its icon,
-   so it is told apart by more than a shade of grey. */
+   so it is told apart by more than a shade of grey. A real element, so that
+   moving to another tab can slide it across (style.css, motion). */
 .tabbar > a, .tabbar .more > summary { position: relative; }
-.tabbar > a[aria-current="page"]::before, .tabbar .more > summary.on::before {
-  content: ""; position: absolute; top: 0; left: 50%; width: 24px; height: 2px;
+.tabbar .here {
+  position: absolute; top: 0; left: 50%; width: 24px; height: 2px;
   margin-left: -12px; border-radius: 0 0 2px 2px; background: var(--ink);
 }
+.tabbar svg { transition: transform .24s var(--arrive, ease-out); }
 .tabbar .more > summary::-webkit-details-marker { display: none; }
 .tabbar .more[open] > summary { color: var(--ink); background: var(--sunken); }
 /* The keyboard's ring inside the tab, not cut off by the screen's edge. */
@@ -1642,7 +1683,8 @@ img { max-width: 100%; height: auto; }
    saved copy, a full-page screenshot or a page whose script never ran
    shows everything as it is. Fill is "backwards" throughout, so no clip or
    blur is left on anything after it has arrived. */
-:root { --arrive: cubic-bezier(.16, 1, .3, 1);
+:root { --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E");
+        --arrive: cubic-bezier(.16, 1, .3, 1);
         /* Drawing in is seen as it comes up the screen, so it eases out
            less steeply and most of it is still to come when it shows. */
         --draw: cubic-bezier(.33, 1, .68, 1); }
@@ -1675,6 +1717,23 @@ img { max-width: 100%; height: auto; }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes lift { from { opacity: 0; transform: translateY(6px); } }
 @keyframes slide { from { transform: translateY(-100%); } }
+@keyframes wipe-sm {
+  from { clip-path: inset(0 100% 0 0 round var(--r-sm)); }
+  to   { clip-path: inset(0 0 0 0 round var(--r-sm)); }
+}
+@keyframes tick {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes roll { from { transform: translateY(100%); } }
+/* The arrow goes on out of sight and comes round again from behind. */
+@keyframes arr-loop {
+  0% { transform: translateX(0); opacity: 1;
+       animation-timing-function: cubic-bezier(.5, 0, .75, 0); }
+  38% { transform: translateX(10px); opacity: 0; }
+  39% { transform: translateX(-8px); opacity: 0; }
+  100% { transform: translateX(3px); opacity: 1; }
+}
 
 @media screen and (prefers-reduced-motion: no-preference) {
   /* The call: the page exists to deliver it, so it is the one thing that
@@ -1706,6 +1765,34 @@ img { max-width: 100%; height: auto; }
   .tabbar .more[open] > .menu-panel { animation: lift .2s var(--arrive); }
   .help[open] > .say { animation: drop .2s var(--arrive); }
   .suggest:not([hidden]) { animation: drop .16s var(--arrive); }
+  /* Done is said with a check that draws itself after its box wipes in. */
+  .saved { animation: wipe-sm .5s var(--arrive) backwards; }
+  .saved::before { animation: tick .4s var(--arrive) .28s backwards; }
+  /* Practice: a right answer rises in after the chart and its check is
+     drawn; the tally turns over once the answer has been read. */
+  .rightcall { display: inline-block; animation: rise .5s var(--arrive) .35s backwards; }
+  .rightcall::before { animation: tick .4s var(--arrive) .6s backwards; }
+  .roll > span { animation: roll .55s var(--arrive) .75s backwards; }
+  .roll ~ .soft { animation: fade .3s var(--arrive) 1s backwards; }
+  /* Pointed at, a link's arrow goes round once and settles a step on. */
+  @media (hover: hover) {
+    a:hover .arr, .feature:hover::after { animation: arr-loop .5s var(--arrive); }
+  }
+  /* A section folded under its title opens and closes, not jumps. */
+  /* Only when its title is pressed (base.html adds "eased" for a moment):
+     a fold the browser opens itself, for a find on the page or a link into
+     it, opens at once, or the place it was taken to would slide away. */
+  @supports (interpolate-size: allow-keywords) {
+    details.card { interpolate-size: allow-keywords; }
+    details.card::details-content {
+      block-size: 0; overflow: clip; overflow-clip-margin: 4px;
+    }
+    details.card[open]::details-content { block-size: auto; }
+    details.card.eased::details-content {
+      transition: block-size .35s var(--arrive), content-visibility .35s allow-discrete;
+    }
+    .pricedoing details.card.eased > summary { transition: margin-bottom .35s var(--arrive); }
+  }
   /* An alert that fired slides out from under the bar it hangs from. */
   .firebar:not([hidden]) { animation: slide .35s var(--arrive); }
   .overlay.on { animation: fade .2s ease-out; }
@@ -1718,7 +1805,23 @@ img { max-width: 100%; height: auto; }
   .tabbar { view-transition-name: tabbar; }
   /* Except under the loading screen, which dims them with the rest of the
      page: named, they would stand out bright above it as the answer came. */
-  body:has(.overlay.on) :is(.topbar, .tabbar) { view-transition-name: none; }
+  /* Where you are moves with you: the pill in the top bar and the mark on
+     the tab bar slide from the place you left to the place you went. The
+     pill is drawn lighten, so the words it passes over stay readable. */
+  .nav .here { view-transition-name: navhere; }
+  .tabbar .here { view-transition-name: tabhere; }
+  ::view-transition-group(navhere), ::view-transition-group(tabhere) {
+    animation-duration: .25s; animation-timing-function: var(--arrive);
+  }
+  /* The pill is painted on the moving box itself, so it stays one round
+     pill as it changes width, instead of two pictures of it stretched. */
+  ::view-transition-group(navhere) { mix-blend-mode: lighten;
+    background: var(--accent-wash); border-radius: var(--r-pill); }
+  ::view-transition-image-pair(navhere) { display: none; }
+  /* High contrast paints the pill in the page's colour, which would blank
+     the words it passed over: there it stays still, under them. */
+  @media (forced-colors: active) { .nav .here { view-transition-name: none; } }
+  body:has(.overlay.on) :is(.topbar, .tabbar, .here) { view-transition-name: none; }
   ::view-transition-old(root) { animation-duration: .12s; }
   ::view-transition-new(root) { animation-duration: .22s; }
 }
