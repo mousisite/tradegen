@@ -556,6 +556,10 @@ select.field { cursor: pointer; font-size: var(--t-sm); padding-right: 34px;
 /* Pressed: it gives a little under the finger, so the tap is felt as taken
    before the next page comes. */
 .btn:active:not(:disabled) { transform: scale(.97); }
+/* What the press takes off the edges is given back to the pointer, or a
+   press near an end would be let go outside the button and lost. */
+.btn:active:not(:disabled)::after { content: ""; position: absolute;
+                                     inset: -3px calc(-2% - 2px); }
 .btn.quiet {
   background: transparent; color: var(--ink); border-color: var(--line-strong);
 }
@@ -1026,15 +1030,27 @@ footer > .legal { margin-top: 0; }
   background: var(--ink);
   animation: pass var(--pass) linear infinite;
 }
+/* The colour alone, not the background shorthand, which Chrome cannot hand
+   to the compositor and would repaint the page every frame of the wait. */
 @keyframes lit {
-  0% { background: var(--ink); }
-  40%, 100% { background: var(--line-strong); }
+  0% { background-color: var(--ink); }
+  40%, 100% { background-color: var(--line-strong); }
 }
 @keyframes pass {
   0% { transform: translateX(0); opacity: 0; }
   6%, 94% { opacity: 1; }
   100% { transform: translateX(136px); opacity: 0; }
 }
+/* High contrast paints every background in the page's own colour, which
+   would leave the bars and the line invisible. They take the system's text
+   and grey colours instead. */
+@media (forced-colors: active) {
+  .scan { forced-color-adjust: none; --ink: CanvasText; --line-strong: GrayText; }
+  /* There Chrome will not hand a colour change to the compositor at all, so
+     the bars are drawn once and only their opacity changes. */
+  .scan i { background: var(--ink); animation-name: lit-fc; }
+}
+@keyframes lit-fc { 0% { opacity: 1; } 40%, 100% { opacity: .35; } }
 .overlay .a { font-size: var(--t-md); font-weight: 500; letter-spacing: -.02em; }
 .overlay .b { font-size: var(--t-xs); color: var(--ink-3); max-width: 330px;
               text-align: center; line-height: 1.7; }
@@ -1621,10 +1637,15 @@ img { max-width: 100%; height: auto; }
 /* One idea throughout: things arrive from the left, the way time runs on
    every chart here and the way the test went through the past. The call
    wipes in, charts draw in, bars fill. Each happens once. Nothing is hidden
-   waiting except under "motion", which base.html sets only for a visitor
-   who has not asked for less motion. Fill is "backwards" throughout, so no
-   clip or blur is left on anything after it has arrived. */
-:root { --arrive: cubic-bezier(.16, 1, .3, 1); }
+   ahead of time: a chart or bar is drawn in only once base.html's script
+   gives it "in", as it is about to come up from below the screen, so a
+   saved copy, a full-page screenshot or a page whose script never ran
+   shows everything as it is. Fill is "backwards" throughout, so no clip or
+   blur is left on anything after it has arrived. */
+:root { --arrive: cubic-bezier(.16, 1, .3, 1);
+        /* Drawing in is seen as it comes up the screen, so it eases out
+           less steeply and most of it is still to come when it shows. */
+        --draw: cubic-bezier(.33, 1, .68, 1); }
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes wipe {
@@ -1661,32 +1682,29 @@ img { max-width: 100%; height: auto; }
      then the sentence after it. Under three quarters of a second. */
   .call { animation: wipe .6s var(--arrive) backwards; }
   .call .word { animation: rise .55s var(--arrive) .15s backwards; }
-  .call .line { animation: fade .4s ease-out .32s backwards; }
+  .call .line { animation: fade .4s var(--arrive) .32s backwards; }
   /* The front page's real, latest call, in small: its chip wipes in. */
   .card.example .lead .chip { animation: wipe-pill .5s var(--arrive) .2s backwards; }
 
   /* Charts draw in from the left, in time order, as they come into view,
      and the newest point gives one beat as the line reaches it. */
-  .motion svg.chart:not(.in) { clip-path: inset(0 100% 0 0); }
-  .motion svg.chart.in { animation: draw .8s var(--arrive) var(--wait, 0ms) backwards; }
+  svg.chart.in { animation: draw .8s var(--draw) var(--wait, 0ms) backwards; }
   .chart .now { transform-box: fill-box; transform-origin: center; }
-  .motion svg.chart.in .now { animation: beat .5s ease-out calc(var(--wait, 0ms) + .55s); }
+  svg.chart.in .now { animation: beat .5s ease-out calc(var(--wait, 0ms) + .55s); }
 
   /* Bars fill from where they start: a meter from its left end, a lean
      from the middle line out to its side. */
-  .motion .meter:not(.in) i, .motion .lean:not(.in) i.up { clip-path: inset(0 100% 0 0); }
-  .motion .lean:not(.in) i.dn { clip-path: inset(0 0 0 100%); }
-  .motion .meter.in i, .motion .lean.in i.up {
-    animation: wipe-pill .7s var(--arrive) var(--wait, 0ms) backwards;
+  .meter.in i, .lean.in i.up {
+    animation: wipe-pill .7s var(--draw) var(--wait, 0ms) backwards;
   }
-  .motion .lean.in i.dn { animation: wipe-back .7s var(--arrive) var(--wait, 0ms) backwards; }
+  .lean.in i.dn { animation: wipe-back .7s var(--draw) var(--wait, 0ms) backwards; }
 
   /* What opens comes from where it was opened: the menu down from its
      button, the tab bar's More up from the bar, a "?" sentence down from
      its ring. Closing is at once. */
   .menu[open] > .menu-panel { animation: drop .2s var(--arrive); }
   .tabbar .more[open] > .menu-panel { animation: lift .2s var(--arrive); }
-  .help[open] > .say { animation: drop .18s var(--arrive); }
+  .help[open] > .say { animation: drop .2s var(--arrive); }
   .suggest:not([hidden]) { animation: drop .16s var(--arrive); }
   /* An alert that fired slides out from under the bar it hangs from. */
   .firebar:not([hidden]) { animation: slide .35s var(--arrive); }
@@ -1698,6 +1716,9 @@ img { max-width: 100%; height: auto; }
   @view-transition { navigation: auto; }
   .topbar { view-transition-name: topbar; }
   .tabbar { view-transition-name: tabbar; }
+  /* Except under the loading screen, which dims them with the rest of the
+     page: named, they would stand out bright above it as the answer came. */
+  body:has(.overlay.on) :is(.topbar, .tabbar) { view-transition-name: none; }
   ::view-transition-old(root) { animation-duration: .12s; }
   ::view-transition-new(root) { animation-duration: .22s; }
 }
