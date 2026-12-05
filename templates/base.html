@@ -78,12 +78,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
-{# "motion": charts draw in and bars fill as they come into view. Set here,
-   before anything is drawn, and only where the visitor has not asked for less
-   motion and the browser can tell when a thing comes into view. Without the
-   class nothing is ever hidden waiting for a script. #}
-<script>if (window.matchMedia && matchMedia("(prefers-reduced-motion: no-preference)").matches
-  && "IntersectionObserver" in window) document.documentElement.classList.add("motion");</script>
+{# Marks the moment the page is first drawn, for the draw-in script at the
+   end of the page: a frame's callback runs as that frame is painted, while
+   the browser's own record of it comes a few frames late. #}
+<script>window.requestAnimationFrame && requestAnimationFrame(function () { window.framed = true; });</script>
 {# Real files, not a data: URI. Google fetches an icon to put beside a search
    result and ignores anything inline, so the inline version got a generic
    globe. The .ico covers browsers that ask for /favicon.ico unprompted. #}
@@ -123,7 +121,7 @@
 THESIS: A black stage where colour means money. Words are white and grey; only a call's green, red or amber, and the figures of gains and losses, carry colour. Refuses the default finance look of blue accents and stat-tile dashboards.
 OWN-WORLD: spline.design's look, pinned by the owner: #000 ground, #0b0b0b cards on #2e2e2e hairlines, white and grey Geist, Geist Mono for figures and small capital labels, white pill primary, outline pill secondary.
 STORY: A beginner from TikTok sees one call and the record behind it, believes it because the misses are shown too, and checks the next stock.
-FIRST VIEWPORT: Front page, centred: the mark, then a 40-64px headline with its stressed word heavier, one grey line, a white pill to sign up beside an outline pill to look around, then a real latest call. Signature interaction: rows and cards answer a pointer with a brighter hairline and an arrow that steps right; motion is hover only, 180ms ease-out, flat and fast.
+FIRST VIEWPORT: Front page, centred: the mark, then a 40-64px headline with its stressed word heavier, one grey line, a white pill to sign up beside an outline pill to look around, then a real latest call. Signature interaction: rows and cards answer a pointer with a brighter hairline and an arrow that steps right; motion has one idea, things arrive from the left once (the call wipes in, charts draw in, meters and lean bars fill), menus and "?" sentences open from where they were opened, a 97% press, a short cross-fade between pages; hover 180ms ease-out; under reduced motion the call only fades. Flat and fast.
 FORM: brief-pinned world (spline.design), canon by the owner's choice; seed e5757a82.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 -->
@@ -381,24 +379,48 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
    along, so screen readers said nothing. This one is filled on the spot. #}
 <div class="sr" id="worksaid" role="status" aria-live="polite"></div>
 
-{# A script of its own, so nothing that goes wrong in the one below can leave
-   a chart waiting. Each chart and bar is let in once, when it comes into
-   view; a few arriving together go one after another, never more than a
-   third of a second apart in all. #}
+{# Charts draw in and bars fill (style.css, "motion"), each once. Nothing is
+   hidden ahead of time: "in" starts the drawing, and is only given to what is
+   on the first screen before it is first shown, or to what is about to come
+   up from below. So a saved copy, a full-page screenshot, or a page whose
+   script never ran shows every chart as it is. A few arriving together go
+   one after another, never more than a third of a second apart in all. #}
 <script>
   (function () {
-    if (!document.documentElement.classList.contains('motion')) { return; }
+    if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: no-preference)').matches
+          && 'IntersectionObserver' in window)) { return; }
+    // A page that opens itself again every few seconds (a scan under way,
+    // the page that waits its turn: the only pages with an http-equiv meta)
+    // would empty and refill its bars every time.
+    if (document.querySelector('meta[http-equiv]')) { return; }
+    // On a slow connection the page may already be showing. What is on the
+    // screen then is never taken away to be drawn again.
+    var shown = window.framed || (window.performance && performance.getEntriesByType
+      && performance.getEntriesByType('paint').length > 0);
+    var n = 0;
+    function letIn(el) {
+      el.style.setProperty('--wait', Math.min(n++, 6) * 55 + 'ms');
+      el.classList.add('in');
+    }
     var seen = new IntersectionObserver(function (entries) {
-      var n = 0;
+      n = 0;
       entries.forEach(function (e) {
         if (!e.isIntersecting) { return; }
-        e.target.style.setProperty('--wait', Math.min(n++, 6) * 55 + 'ms');
-        e.target.classList.add('in');
         seen.unobserve(e.target);
+        // Only what has not been shown yet, still just below the screen.
+        // Anything already in sight (a fast flick, a jump down the page, a
+        // section opened) is left as it is, since drawing it again would
+        // flash.
+        if (e.boundingClientRect.top >= innerHeight) { letIn(e.target); }
       });
-    }, { rootMargin: '0px 0px -6% 0px' });
+    }, { rootMargin: '0px 0px 40px 0px' });
     document.querySelectorAll('svg.chart, .meter, .lean').forEach(function (el) {
-      seen.observe(el);
+      var r = el.getBoundingClientRect();
+      if (r.width && r.top < innerHeight && r.bottom > 0) {
+        if (!shown) { letIn(el); }
+      } else if (!r.width || r.top >= innerHeight) {
+        seen.observe(el);
+      }
     });
   })();
 </script>
@@ -422,6 +444,13 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
       if (menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) {
         menu.open = false;
       }
+    });
+  });
+  // Closed as the page is left, so the next page does not fade in under a
+  // menu still open (and Back does not come back to one).
+  window.addEventListener('pageswap', function () {
+    document.querySelectorAll('details.menu[open], details.more[open]').forEach(function (m) {
+      m.open = false;
     });
   });
 
