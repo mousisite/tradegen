@@ -47,7 +47,7 @@
     <div class="narrow">{{ chart.narrow|safe }}</div>
     {% if reveal %}
       {% set right = reveal.pick == reveal.answer %}
-      <p class="lead" style="margin-top:var(--s2)">{{ 'Right.' if right else 'Not this time.' }}
+      <p class="lead" style="margin-top:var(--s2)">{% if right %}<span class="rightcall">Right.</span>{% else %}Not this time.{% endif %}
         You said {{ reveal.pick }}; the price went {{ reveal.answer if reveal.answer != 'unclear' else 'nowhere much' }}.</p>
       <p class="prose">This was {{ name }}, {{ interval_words }} bars.{% if setup_label %}
         The setup: {{ setup_label }}.{% endif %} Times are New York time.</p>
@@ -74,7 +74,10 @@
   <div class="card" style="margin-top:var(--s3)">
     <span class="eyebrow">Your calls this visit</span>
     {% if tally.n %}
-      <p class="lead">{{ tally.right }} right of {{ tally.n }}
+      {# A count this answer just changed turns over to its new number. #}
+      {% set ticked = reveal and reveal.counted %}
+      {% macro roll(v, on) %}{% if on %}<span class="roll"><span data-was="{{ v - 1 }}">{{ v }}</span></span>{% else %}{{ v }}{% endif %}{% endmacro %}
+      <p class="lead">{{ roll(tally.right, ticked and reveal.pick == reveal.answer) }} right of {{ roll(tally.n, ticked) }}
         <span class="soft">({{ (tally.right / tally.n)|pct(0) }})</span>.</p>
       <p class="prose">Picking at random among the three would be right about one
         time in three. Over a few charts, being right more often than that is

@@ -277,9 +277,10 @@ A small 18px "?" ring beside a label or figure. It opens a short note in the wel
 - **Do** keep a price inside a sentence in Geist with tabular-nums.
 - **Do** use the one drawn arrow for every "go there" link, stepping 3px on hover.
 - **Do** make every tappable thing at least 44px tall on touch screens.
-- **Do** time hover changes at 180ms ease-out, and a press at 100ms (a button gives to 97%).
+- **Do** time hover changes at 180ms ease-out.
 - **Do** keep to one idea for motion: things arrive from the left, the way time runs on the charts. The call wipes in once (box, then its word rising out of a blur, then its sentence; under 750ms), charts draw in left to right as they come into view and the newest point beats once, meters and lean bars fill from where they start. Ease out with cubic-bezier(.16, 1, .3, 1); drawing in, which is seen as it comes up the screen, with cubic-bezier(.33, 1, .68, 1). Nothing is hidden ahead of time: a chart or bar starts drawing only on the first screen before it is shown, or just before it comes up from below, so saved copies and full-page screenshots show everything; and no clip or blur is left behind. A page that reloads itself (a scan under way) gets no draw-in.
 - **Do** open menus and "?" sentences from where they were opened (200ms), close them at once, and cross-fade between pages with the top bar and tab bar holding still.
+- **Do** make every action land: the "you are here" pill (top bar) and mark (tab bar) slide to the new place as the page changes; a button or tab icon gives fast (70ms) and settles back (240ms) (a button to 97%, a tab icon to 86%); a folded section opens and closes over 350ms when its title is pressed (never when the browser opens it for a find or a link); "Saved" boxes wipe in and their check draws itself; a link's arrow goes round once on hover and settles a step on; a right answer in practice is green with a drawn check, and a tally this answer changed turns over to its new number.
 - **Do** switch movement off under reduced motion: the call only fades in, and the loading bars only light in turn, slower.
 
 ### Don't:
@@ -289,4 +290,4 @@ A small 18px "?" ring beside a label or figure. It opens a short note in the wel
 - **Don't** put a label above a lead or a page title.
 - **Don't** lift a card with a shadow.
 - **Don't** draw a second arrow style or use a text glyph for an arrow.
-- **Don't** animate a section just because it scrolled into view, count numbers up, bounce, or loop anything that is not the loading screen.
+- **Don't** animate a section just because it scrolled into view, count numbers up from zero (only a count you just changed turns over, by one), bounce, or loop anything that is not the loading screen.

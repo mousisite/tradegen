@@ -7188,13 +7188,15 @@ def learn_practice():
         answer = learn_mod.practice_answer(items[places[key]])
         # Charts no longer in the list are let go of, so the cookie stays small.
         done = [x for x in session.get("practice_done") or [] if x in places]
-        if key not in done:
+        counted = key not in done
+        if counted:
             # Answering the same chart again shows it again but is not counted.
             tally = {"n": int(tally.get("n", 0)) + 1,
                      "right": int(tally.get("right", 0)) + (pick == answer)}
             session["practice_tally"] = tally
             session["practice_done"] = (done + [key])[-200:]
-        session["practice_last"] = {"item": key, "pick": pick, "answer": answer}
+        session["practice_last"] = {"item": key, "pick": pick, "answer": answer,
+                                    "counted": counted}
         return redirect(url_for("learn_practice", shown=key), code=303)
 
     item = reveal = None
@@ -7204,6 +7206,10 @@ def learn_practice():
         last = session.get("practice_last") or {}
         if shown in places and last.get("item") == shown:
             k, reveal = places[shown], last
+            if last.get("counted"):
+                # The tally turns over once; a reload or Back shows it as it
+                # stands.
+                session["practice_last"] = dict(last, counted=False)
         else:
             k = (request.args.get("n", type=int) or 0) % len(items)
         item = items[k]
